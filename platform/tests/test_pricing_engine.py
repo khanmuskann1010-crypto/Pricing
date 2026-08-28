@@ -140,8 +140,24 @@ def test_generate_estimate_end_to_end():
 
 def test_generate_estimate_never_inverts_range_with_extreme_factors():
     inputs = EstimateInputs(service_id=1, company_size_band="small", client_country="France")
+    # A perfectly flat benchmark (low == typical == high) with a neutral
+    # factor table used to round-trip straight through as low == typical
+    # == high -- now nudged apart into a real, if narrow, range rather
+    # than displaying a degenerate single-point "range".
     match = BenchmarkMatch(low=100, typical=100, high=100, match_quality="exact", sample_size=3)
-    # Degenerate factor table: everything neutral except one wildly different value,
-    # exercising the low/typical/high ordering guard even with a flat base range.
     result = generate_estimate(inputs, match, {})
-    assert result.price_low <= result.price_typical <= result.price_high
+    assert result.price_low < result.price_typical < result.price_high
+
+
+def test_generate_estimate_nudges_apart_a_rounding_collision():
+    """
+    Regression test: round_to_nice() rounds low/typical/high independently,
+    which can coincidentally send two genuinely-different pre-rounded
+    values to the identical rounded number (33->35, 38->40, 42->40 here --
+    typical and high both land on 40). Caught via a real browser
+    screenshot showing 'Typical benchmark: 40' next to a '35-40' range.
+    """
+    inputs = EstimateInputs(service_id=1, company_size_band="small", client_country="France")
+    match = BenchmarkMatch(low=33, typical=38, high=42, match_quality="exact", sample_size=3)
+    result = generate_estimate(inputs, match, {})  # empty table -> multiplier 1.0, isolates rounding
+    assert result.price_low < result.price_typical < result.price_high

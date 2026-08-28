@@ -133,8 +133,28 @@ test suite).
   explicit V3 scope in the PRD -- and per Section 18, when it's built it
   should only ever *narrate* what this engine already computed, never
   invent the underlying number.
-- **Tailwind via CDN (`cdn.tailwindcss.com`).** Tailwind's own docs flag
-  this as unsuited for production; fine for an MVP, worth swapping for a
-  built CSS bundle before real traffic.
 - **No rate limiting or CAPTCHA** on the public questionnaire or lead
   form -- acceptable for a validation-stage MVP, not for a public launch.
+
+## UI (styling has zero runtime CDN dependency)
+
+CSS is a prebuilt, self-hosted static file (`app/static/tailwind.css`),
+not the Tailwind Play CDN script. That wasn't a precaution taken in
+advance -- it's a fix for something that actually broke: a real headless-
+browser test against the CDN version failed with `ERR_TUNNEL_CONNECTION_
+FAILED` under a restricted network, leaving every page completely
+unstyled. See `build-assets/README.md` for how to rebuild the CSS after
+changing a template's class names -- the running app itself never touches
+Node, npm, or any external host to render a page.
+
+## Manual browser verification
+
+`tests/manual_browser_check.py` is a Playwright script (not part of the
+pytest suite) that drives the real running server through the full user
+flow -- step-by-step form validation, the seniority field toggling,
+submit, lead capture, admin auth -- and screenshots every screen. It's
+how three real bugs were actually caught (not just inferred from HTTP
+status codes): the CDN failure above, a duplicated-percentage display bug
+in the drivers list, and a rounding edge case where typical and high
+could round to the identical displayed number. Run it against a live
+server: `python tests/manual_browser_check.py http://127.0.0.1:8000`.

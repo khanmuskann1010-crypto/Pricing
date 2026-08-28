@@ -157,19 +157,22 @@ def _combined_multiplier(factors: list[AdjustmentFactor]) -> float:
     return total
 
 
+def _step_for(value: float) -> int:
+    if value < 100:
+        return 5
+    if value < 1000:
+        return 25
+    if value < 10000:
+        return 100
+    return 500
+
+
 def round_to_nice(value: float) -> float:
     """Round to a step size proportional to magnitude so numbers read as a
     credible range, not false-precision decimals (Section 10)."""
     if value <= 0:
         return 0.0
-    if value < 100:
-        step = 5
-    elif value < 1000:
-        step = 25
-    elif value < 10000:
-        step = 100
-    else:
-        step = 500
+    step = _step_for(value)
     return round(value / step) * step
 
 
@@ -212,14 +215,21 @@ def generate_estimate(inputs: EstimateInputs, benchmark_match: BenchmarkMatch, f
     price_typical = round_to_nice(benchmark_match.typical * multiplier)
     price_high = round_to_nice(benchmark_match.high * multiplier)
 
-    # Adjustments should never collapse the range to a single point or
-    # invert it -- guard rather than show a nonsensical low > high.
+    # Adjustments should never invert the range -- guard rather than show
+    # a nonsensical low > high.
     if price_low > price_high:
         price_low, price_high = price_high, price_low
-    if price_typical < price_low:
-        price_typical = price_low
-    if price_typical > price_high:
-        price_typical = price_high
+    price_typical = min(max(price_typical, price_low), price_high)
+
+    # Rounding each bound independently can coincidentally collapse two of
+    # them onto the identical displayed number (e.g. typical == high) even
+    # when they were genuinely distinct beforehand -- nudge apart by one
+    # rounding step rather than show a fake single-point "range".
+    step = _step_for(price_high) or 1
+    if price_typical <= price_low:
+        price_typical = price_low + step
+    if price_high <= price_typical:
+        price_high = price_typical + step
 
     confidence = determine_confidence(benchmark_match)
     positioning, positioning_detail = determine_positioning(inputs.current_price, price_low, price_typical, price_high)

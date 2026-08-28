@@ -167,26 +167,32 @@ BENCHMARKS = [
 ]
 
 # (dimension, key, label, multiplier)
+# Labels are purely descriptive -- deliberately WITHOUT a baked-in
+# percentage. The actual percentage is always computed live from the
+# multiplier (see AdjustmentFactor.pct_change in pricing_engine.py) and
+# shown alongside the label; a static number here would (a) duplicate
+# that and read as a typo like "+30% +30%", and (b) silently go stale
+# the moment a multiplier is retuned without also editing this string.
 PRICING_FACTORS = [
-    ("company_size", "micro", "Micro company (<10 employees): -15% vs. baseline", 0.85),
-    ("company_size", "small", "Small company (10-49 employees): baseline", 1.00),
-    ("company_size", "mid", "Mid-size company (50-249 employees): +15%", 1.15),
-    ("company_size", "large", "Large company (250+ employees): +35%", 1.35),
-    ("geography", "western_europe", "Western Europe: baseline", 1.00),
-    ("geography", "north_america", "North America: +15%", 1.15),
-    ("geography", "eastern_europe", "Eastern Europe: -30%", 0.70),
-    ("geography", "other", "Other region: -15%", 0.85),
-    ("complexity", "low", "Low complexity: -15%", 0.85),
-    ("complexity", "medium", "Medium complexity: baseline", 1.00),
-    ("complexity", "high", "High complexity: +30%", 1.30),
-    ("seniority", "junior", "Junior level: -25%", 0.75),
-    ("seniority", "mid", "Mid level: baseline", 1.00),
-    ("seniority", "senior", "Senior level: +25%", 1.25),
-    ("seniority", "expert", "Expert / specialist level: +50%", 1.50),
-    ("engagement_type", "one_off", "One-off project: +10%", 1.10),
-    ("engagement_type", "recurring", "Recurring contract: -5%", 0.95),
-    ("urgency", "standard", "Standard timeline: baseline", 1.00),
-    ("urgency", "urgent", "Urgent / expedited: +15%", 1.15),
+    ("company_size", "micro", "Micro company (<10 employees)", 0.85),
+    ("company_size", "small", "Small company (10-49 employees)", 1.00),
+    ("company_size", "mid", "Mid-size company (50-249 employees)", 1.15),
+    ("company_size", "large", "Large company (250+ employees)", 1.35),
+    ("geography", "western_europe", "Western Europe", 1.00),
+    ("geography", "north_america", "North America", 1.15),
+    ("geography", "eastern_europe", "Eastern Europe", 0.70),
+    ("geography", "other", "Other region", 0.85),
+    ("complexity", "low", "Low complexity", 0.85),
+    ("complexity", "medium", "Medium complexity", 1.00),
+    ("complexity", "high", "High complexity", 1.30),
+    ("seniority", "junior", "Junior level", 0.75),
+    ("seniority", "mid", "Mid level", 1.00),
+    ("seniority", "senior", "Senior level", 1.25),
+    ("seniority", "expert", "Expert / specialist level", 1.50),
+    ("engagement_type", "one_off", "One-off project", 1.10),
+    ("engagement_type", "recurring", "Recurring contract", 0.95),
+    ("urgency", "standard", "Standard timeline", 1.00),
+    ("urgency", "urgent", "Urgent / expedited", 1.15),
 ]
 
 

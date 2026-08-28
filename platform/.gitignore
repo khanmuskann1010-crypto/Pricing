@@ -17,3 +17,11 @@ venv/
 
 # OS
 .DS_Store
+
+# Tailwind build toolchain -- app/static/tailwind.css (its output) and
+# package-lock.json ARE committed for reproducible rebuilds; only the
+# installed node_modules/ tree itself is ignored.
+build-assets/node_modules/
+
+# Manual browser-check screenshots (not part of the test suite)
+tests/_screenshots/
