@@ -81,17 +81,37 @@ lightweight (no user accounts/roles) since it's a single-operator MVP tool.
 
 ## Data quality -- read this before showing anyone a real estimate
 
-**The seeded benchmark data in `app/seed_data.py` is illustrative, not
-verified market data.** It's built from general knowledge of French/European
-recruitment and consulting pricing structures to make the whole pipeline
-demoable on day one, but every `BenchmarkSource` in the seed is explicitly
-typed `"curated_estimate"` rather than `"public_rate_card"` or
-`"market_report"` -- that's an honest flag, not a formality. Section 9/10
-of the PRD are explicit that data quality is this product's core
-advantage and that unsupported numbers must never be presented as fact.
-Before using this for real users: replace the seeded `Benchmark` rows with
-sourced data (via `/admin` or a bulk import script -- not built yet, see
-Known MVP Limitations) and fill in each `BenchmarkSource.url` and `notes`.
+**12 of the 13 seeded services are grounded in real, cited industry
+benchmark research** -- not guesses. `app/seed_data.py` has 12
+`BenchmarkSource` rows, each with a real URL, covering published vendor
+rate cards (Deel/Remote's own EOR pricing -- the only `public_rate_card`
+in the set, and scored with the dataset's highest reliability) and
+aggregated benchmark guides from recruitment/staffing/HR-consulting
+industry publications (`market_report`). Read the module docstring in
+`seed_data.py` for exactly what's sourced vs. extrapolated -- the
+short version:
+
+- Service-level `base_price_low/typical/high` ranges come directly from
+  the cited sources' aggregate figures.
+- The geography/company-size-specific `Benchmark` rows are a reasonable,
+  clearly-derived extrapolation from those aggregate ranges (the sources
+  don't break pricing down by every geography-tier x size-band
+  combination this app models) -- scored at a lower `reliability` than
+  a genuinely independent per-cell data point would get.
+- **One service, `talent-assessment-audit`, is still an explicit,
+  unsourced `curated_estimate`** -- a search for its actual scope (a
+  bespoke team skills audit) only turned up per-candidate assessment
+  *software* pricing, a different product category, so nothing citable
+  exists yet. That's the honest answer per Section 10 (never present an
+  unsourced number as fact), and it's a real demonstration of why the
+  confidence scoring below exists: run an estimate for that service and
+  it should show `Low` confidence, correctly, next to the sourced
+  services showing `Medium`/`High`.
+
+This is still a point-in-time research snapshot, not a live feed --
+verify a source is still current before relying on it, and prefer
+France/Europe-specific sources over the US-centric ones flagged in the
+module docstring when you find them.
 
 ### How confidence is derived
 
