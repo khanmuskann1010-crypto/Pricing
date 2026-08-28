@@ -5,7 +5,12 @@ import httpx2
 import pytest
 
 import generate_proposal
-from generate_proposal import ProposalGenerationError, _strip_json_fences, generate_proposal as gen
+from generate_proposal import (
+    ProposalGenerationError,
+    _strip_json_fences,
+    generate_mock_proposal,
+    generate_proposal as gen,
+)
 
 
 def _request():
@@ -123,3 +128,31 @@ def test_generate_proposal_wraps_authentication_error(monkeypatch):
 
     with pytest.raises(ProposalGenerationError, match="ANTHROPIC_API_KEY"):
         gen({"name": "Acme"}, {"services": []})
+
+
+def test_generate_mock_proposal_makes_no_api_call(monkeypatch):
+    def fail_if_called():
+        raise AssertionError("mock mode must never touch the Anthropic client")
+
+    monkeypatch.setattr(generate_proposal.anthropic, "Anthropic", fail_if_called)
+
+    catalog = {
+        "services": [
+            {"id": "svc_1", "name": "Search", "base_price_eur": 5000, "price_notes": ""},
+            {"id": "svc_2", "name": "Retainer", "base_price_eur": 0, "price_notes": "18% of salary"},
+        ]
+    }
+    result = generate_mock_proposal({"name": "Acme"}, catalog)
+
+    assert len(result["recommended_services"]) == 2
+    assert result["recommended_services"][0]["service_id"] == "svc_1"
+    assert "EUR 5,000" in result["recommended_services"][0]["indicative_price"]
+    assert result["recommended_services"][1]["indicative_price"] == "18% of salary"
+    assert "MOCK" in result["situation_summary"]
+    assert "Acme" in result["situation_summary"]
+
+
+def test_generate_mock_proposal_handles_empty_catalog():
+    result = generate_mock_proposal({"name": "Acme"}, {"services": []})
+    assert result["recommended_services"] == []
+    assert "MOCK" in result["situation_summary"]

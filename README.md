@@ -39,6 +39,22 @@ https://console.anthropic.com/settings/keys). The tool checks for this key
 up front and fails with a clear message if it's missing — it won't burn
 time researching a prospect before discovering the run can't finish.
 
+### Trying it without an API key
+
+There's no ongoing free tier for the Claude API — but you don't need one
+to try this tool. Pass `--mock` and it skips the Claude call entirely,
+using clearly-labeled fake content instead, so you can see the full
+research → docx pipeline for $0:
+
+```bash
+python main.py --company "Acme Corp" --url "https://acme.com" --mock
+```
+
+The output `.docx` has a red "MOCK OUTPUT" banner and every generated
+field says `[MOCK]` — it's built to be impossible to mistake for a real
+draft or accidentally send to a prospect. Drop `--mock` once you're ready
+to generate a real one.
+
 ## Before your first *real* run
 
 `service_catalog.json` ships filled in with a **fictional example**

@@ -13,6 +13,9 @@ Uses Claude Opus - this is a client-facing, revenue-relevant document
 where reasoning quality on the pricing match matters more than raw
 throughput, so it isn't worth trading down for speed/cost the way a
 high-volume classification task would be.
+
+Testing without an API key or spend: see generate_mock_proposal() below,
+wired up via `python main.py --mock`.
 """
 
 import json
@@ -52,6 +55,49 @@ Output valid JSON only, matching this shape:
 
 class ProposalGenerationError(RuntimeError):
     """Raised when the Claude API call fails after retries."""
+
+
+def generate_mock_proposal(research: dict, catalog: dict) -> dict:
+    """
+    Build a deterministic, fake-but-structured proposal with no API call and
+    no ANTHROPIC_API_KEY required. Free, forever.
+
+    This exists to let you test the research -> proposal -> docx pipeline
+    end to end at zero cost. It does NOT do any real reasoning about fit or
+    pricing -- it just picks the first one or two services from the catalog
+    verbatim. Never send this to an actual prospect; every field says
+    "MOCK" so that's hard to do by accident.
+    """
+    services = catalog.get("services", [])[:2]
+    recommended = [
+        {
+            "service_id": svc.get("id", ""),
+            "service_name": svc.get("name", "Unnamed service"),
+            "rationale": "[MOCK] Selected without reasoning -- picked the "
+            "first catalog entry, not matched against the research.",
+            "indicative_price": (
+                f"EUR {svc['base_price_eur']:,.0f}"
+                if isinstance(svc.get("base_price_eur"), (int, float)) and svc["base_price_eur"] > 0
+                else svc.get("price_notes", "TBD")
+            ),
+        }
+        for svc in services
+    ]
+
+    company = research.get("name", "the prospect")
+    return {
+        "situation_summary": (
+            f"[MOCK PROPOSAL -- no Claude API call was made] This is placeholder "
+            f"text standing in for a real situation summary about {company}. "
+            "Run without --mock (and a valid ANTHROPIC_API_KEY) for an actual draft."
+        ),
+        "recommended_services": recommended,
+        "next_step": "[MOCK] Not a real recommendation -- re-run without --mock.",
+        "gaps_to_confirm": [
+            "This entire proposal is mock output for pipeline testing -- "
+            "nothing here was reasoned about your prospect or your pricing."
+        ],
+    }
 
 
 def _strip_json_fences(text: str) -> str:

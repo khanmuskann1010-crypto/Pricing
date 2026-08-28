@@ -22,7 +22,7 @@ from docx.shared import Pt, RGBColor
 from dotenv import load_dotenv
 
 from catalog import CatalogError, load_catalog, validate_catalog
-from generate_proposal import ProposalGenerationError, generate_proposal
+from generate_proposal import ProposalGenerationError, generate_mock_proposal, generate_proposal
 from research import research_company
 
 # Brand palette (emerald / gold) shared with the personal portfolio site.
@@ -36,10 +36,19 @@ def _set_cell_shading(cell, hex_color: str):
     cell._tc.get_or_add_tcPr().append(shd)
 
 
-def build_docx(company_name: str, catalog: dict, proposal: dict, out_path: str):
+def build_docx(company_name: str, catalog: dict, proposal: dict, out_path: str, is_mock: bool = False):
     doc = Document()
 
     company_profile = catalog.get("company_profile", {})
+
+    if is_mock:
+        banner = doc.add_paragraph()
+        banner_run = banner.add_run(
+            "MOCK OUTPUT — generated with --mock, no Claude API call was made. "
+            "Do not send to a real prospect."
+        )
+        banner_run.bold = True
+        banner_run.font.color.rgb = RGBColor(0xB0, 0x2A, 0x2A)
 
     title = doc.add_heading(f"Proposal Draft — {company_name}", level=1)
     for run in title.runs:
@@ -147,6 +156,15 @@ def main():
         action="store_true",
         help="Generate a proposal even if the catalog still has unfilled placeholder fields",
     )
+    parser.add_argument(
+        "--mock",
+        action="store_true",
+        help=(
+            "Skip the Claude API call entirely and use fake placeholder content "
+            "instead. Free, no ANTHROPIC_API_KEY needed -- for testing the "
+            "research -> docx pipeline only. Never send mock output to a prospect."
+        ),
+    )
     args = parser.parse_args()
 
     load_dotenv()
@@ -155,10 +173,11 @@ def main():
         print("Error: --company cannot be empty.", file=sys.stderr)
         sys.exit(1)
 
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if not args.mock and not os.environ.get("ANTHROPIC_API_KEY"):
         print(
             "Error: ANTHROPIC_API_KEY is not set. Copy .env.example to .env and "
-            "fill it in, or export ANTHROPIC_API_KEY in your shell.",
+            "fill it in, or export ANTHROPIC_API_KEY in your shell. "
+            "(Or pass --mock to test without a key -- see README.)",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -190,12 +209,16 @@ def main():
     if research.get("fetch_error"):
         print(f"  (warning: couldn't fetch site - {research['fetch_error']}. Continuing with notes only.)")
 
-    print("[2/3] Drafting proposal...")
-    try:
-        proposal = generate_proposal(research, catalog)
-    except ProposalGenerationError as e:
-        print(f"\nError generating proposal: {e}", file=sys.stderr)
-        sys.exit(1)
+    if args.mock:
+        print("[2/3] Drafting proposal... (--mock: skipping the Claude API call)")
+        proposal = generate_mock_proposal(research, catalog)
+    else:
+        print("[2/3] Drafting proposal...")
+        try:
+            proposal = generate_proposal(research, catalog)
+        except ProposalGenerationError as e:
+            print(f"\nError generating proposal: {e}", file=sys.stderr)
+            sys.exit(1)
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -203,7 +226,7 @@ def main():
     out_path = _unique_path(output_dir, stem, ".docx")
 
     print(f"[3/3] Writing {out_path}...")
-    build_docx(args.company, catalog, proposal, str(out_path))
+    build_docx(args.company, catalog, proposal, str(out_path), is_mock=args.mock)
 
     if "raw_output" in proposal:
         print(
@@ -212,7 +235,10 @@ def main():
             "Review that section before sending."
         )
 
-    print(f"\nDone. Review and edit: {out_path}")
+    if args.mock:
+        print(f"\nDone (MOCK). This is placeholder content, not a real draft: {out_path}")
+    else:
+        print(f"\nDone. Review and edit: {out_path}")
 
 
 if __name__ == "__main__":

@@ -138,3 +138,38 @@ def test_main_exits_on_empty_company(monkeypatch):
     with pytest.raises(SystemExit) as exc_info:
         main.main()
     assert exc_info.value.code == 1
+
+
+def test_main_mock_mode_requires_no_api_key(tmp_path, monkeypatch):
+    """--mock must work with zero credentials -- that's the whole point."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.chdir(main.Path(__file__).resolve().parent.parent)
+
+    out_dir = tmp_path / "proposals"
+    monkeypatch.setattr(
+        sys, "argv", ["main.py", "--company", "Mock Co", "--mock", "--output-dir", str(out_dir)]
+    )
+
+    main.main()  # must not raise / exit despite no API key
+
+    files = list(out_dir.glob("*.docx"))
+    assert len(files) == 1
+    assert "Mock_Co" in files[0].name
+
+
+def test_main_mock_mode_output_is_clearly_labeled(tmp_path, monkeypatch):
+    from docx import Document
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.chdir(main.Path(__file__).resolve().parent.parent)
+
+    out_dir = tmp_path / "proposals"
+    monkeypatch.setattr(
+        sys, "argv", ["main.py", "--company", "Mock Co", "--mock", "--output-dir", str(out_dir)]
+    )
+
+    main.main()
+
+    doc = Document(str(next(out_dir.glob("*.docx"))))
+    full_text = "\n".join(p.text for p in doc.paragraphs)
+    assert "MOCK" in full_text
