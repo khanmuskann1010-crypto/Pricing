@@ -178,3 +178,15 @@ status codes): the CDN failure above, a duplicated-percentage display bug
 in the drivers list, and a rounding edge case where typical and high
 could round to the identical displayed number. Run it against a live
 server: `python tests/manual_browser_check.py http://127.0.0.1:8000`.
+
+`tests/mobile_check.py` does the same at a 375px mobile viewport
+(`is_mobile=True`) and asserts `document.documentElement.scrollWidth`
+never exceeds the viewport on any page -- the PRD (Section 11) requires
+mobile-responsive design, and this is what actually checks it rather
+than assuming Tailwind's responsive classes are sufficient. It caught
+two real horizontal-overflow bugs: a `flex-1` email input that couldn't
+shrink below its intrinsic width without `min-w-0`, and (the sneakier
+one) a `grid sm:grid-cols-3` stat-card row where `truncate` on one
+card's text didn't stop it from setting the grid item's *minimum*
+content width, silently forcing the entire page to scroll horizontally
+on mobile. Run it the same way: `python tests/mobile_check.py http://127.0.0.1:8000`.

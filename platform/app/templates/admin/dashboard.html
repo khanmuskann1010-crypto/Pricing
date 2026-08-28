@@ -6,16 +6,24 @@
   <h1 class="text-2xl font-bold mb-1">Benchmark management</h1>
   <p class="text-sm text-stone-500 mb-8">Add, edit, and review the pricing intelligence dataset.</p>
 
+  {#
+    min-w-0 on every grid item: `truncate` (overflow:hidden + white-space:
+    nowrap) does NOT stop an unwrapped-text child from setting its grid
+    item's intrinsic min-content width, since grid items default to
+    min-width:auto -- found via a real 375px-viewport check, where the
+    long service name here silently forced the grid's single mobile
+    column (and the whole page) to grow past the viewport.
+  #}
   <div class="grid sm:grid-cols-3 gap-4 mb-8">
-    <div class="bg-white border border-stone-200 rounded-xl p-5">
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
       <p class="text-xs text-stone-500 mb-1">Benchmark records</p>
       <p class="text-2xl font-bold">{{ total_benchmarks }}</p>
     </div>
-    <div class="bg-white border border-stone-200 rounded-xl p-5">
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
       <p class="text-xs text-stone-500 mb-1">Estimates run</p>
       <p class="text-2xl font-bold">{{ total_estimates }}</p>
     </div>
-    <div class="bg-white border border-stone-200 rounded-xl p-5">
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
       <p class="text-xs text-stone-500 mb-1">Most popular service</p>
       <p class="text-lg font-semibold truncate">
         {% if popular_services %}{{ popular_services[0][0] }} ({{ popular_services[0][1] }}){% else %}&mdash;{% endif %}
@@ -74,16 +82,24 @@
   </div>
 
   <div class="bg-white border border-stone-200 rounded-xl p-6">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
       <h2 class="font-semibold">Benchmark records</h2>
-      <form method="get" class="flex gap-2">
-        <select name="service_id" onchange="this.form.submit()" class="border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
+      {#
+        A <select> with long option text (e.g. "Contingency Recruitment
+        Search") takes its intrinsic content width unless explicitly
+        capped -- two of them side by side previously forced the whole
+        page to scroll horizontally on mobile (found via a real
+        375px-viewport check). w-full + min-w-0 lets each one shrink to
+        its flex parent's width instead of its content's.
+      #}
+      <form method="get" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <select name="service_id" onchange="this.form.submit()" class="w-full min-w-0 sm:w-auto border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
           <option value="">All services</option>
           {% for svc in services %}
           <option value="{{ svc.id }}" {{ "selected" if filter_service_id == svc.id }}>{{ svc.name }}</option>
           {% endfor %}
         </select>
-        <select name="geography_tier" onchange="this.form.submit()" class="border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
+        <select name="geography_tier" onchange="this.form.submit()" class="w-full min-w-0 sm:w-auto border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
           <option value="">All geographies</option>
           {% for key, label in geography_tiers.items() %}
           <option value="{{ key }}" {{ "selected" if filter_geography_tier == key }}>{{ label }}</option>
