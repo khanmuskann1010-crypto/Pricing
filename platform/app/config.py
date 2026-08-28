@@ -9,7 +9,21 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{BASE_DIR / 'pricing_platform.db'}")
+def normalize_database_url(url: str) -> str:
+    """
+    Render, Heroku, and similar hosts hand out connection strings starting
+    "postgres://" -- SQLAlchemy 1.4+ only recognizes "postgresql://" and
+    raises NoSuchModuleError on the old scheme. Normalize rather than make
+    every deploy re-discover this the hard way.
+    """
+    if url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+DATABASE_URL = normalize_database_url(
+    os.environ.get("DATABASE_URL", f"sqlite:///{BASE_DIR / 'pricing_platform.db'}")
+)
 
 # Gates /admin/*. No default -- an unset password disables admin login
 # entirely rather than falling back to something guessable.

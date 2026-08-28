@@ -1,0 +1,38 @@
+# Render Blueprint -- optional convenience, not required to deploy
+# elsewhere (the Dockerfile alone works on any Docker host). Deploy via
+# Render dashboard -> New -> Blueprint -> connect this repo. Provisions
+# the web service AND a real persistent Postgres database, wired
+# together automatically -- see README "Deploying" for why that matters
+# (the app's own container filesystem is wiped on every restart/redeploy
+# on Render's free tier; SQLite alone would silently lose all admin-
+# added benchmark data and every captured lead).
+services:
+  - type: web
+    name: b2b-pricing-intelligence
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NOTIFY_EMAIL
+        value: khanmuskann1010@gmail.com
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: b2b-pricing-db
+          property: connectionString
+
+databases:
+  - name: b2b-pricing-db
+    plan: free

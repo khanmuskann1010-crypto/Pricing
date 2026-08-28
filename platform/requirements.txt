@@ -5,3 +5,9 @@ jinja2>=3.1.4
 python-multipart>=0.0.9
 python-dotenv>=1.0.0
 email-validator>=2.1.0
+# Postgres driver -- only imported if DATABASE_URL points at postgres://.
+# SQLite (the default) needs nothing extra. Most free PaaS tiers wipe the
+# local filesystem on every restart/redeploy, so real deployments should
+# point DATABASE_URL at a persistent Postgres instance -- see README
+# "Deploying" section.
+psycopg2-binary>=2.9.9

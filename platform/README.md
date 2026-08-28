@@ -70,6 +70,64 @@ nothing to run manually. Re-seeding is idempotent: it's a no-op once the
 vertical already exists, so restarting the server never wipes data you've
 added through `/admin`. To force a clean reseed: `python -m app.seed_data --reset`.
 
+## Deploying
+
+No custom domain needed to get this live -- most hosts give you a free
+`*.onrender.com` / `*.fly.dev` / `*.up.railway.app` subdomain immediately,
+and a custom domain can be pointed at it later with no migration needed.
+
+**Before deploying anywhere, read this:** the app defaults to SQLite, a
+single file on the container's own disk. Most free-tier PaaS hosts (Render
+included) wipe that disk on every restart or redeploy -- meaning every
+benchmark row you add through `/admin` and every lead captured would
+silently vanish the next time the app restarts. **Set `DATABASE_URL` to a
+real Postgres instance for anything beyond local testing** -- the code
+already supports it (`psycopg2-binary` is in `requirements.txt`, and
+`postgres://`-style URLs from Render/Heroku are auto-normalized to
+`postgresql://` in `app/config.py`). Most hosts offer a free-tier Postgres
+instance alongside the free web service.
+
+### Render (recommended -- has a Blueprint already written for this)
+
+`render.yaml` in this directory defines both the web service and a real,
+persistent free-tier Postgres database, wired together automatically:
+
+1. Push this repo to GitHub (already done, if you're reading this from
+   the repo).
+2. render.com -> New -> Blueprint -> connect this repo. Render detects
+   `render.yaml` and shows both resources it's about to create.
+3. Fill in the env vars it asks for (marked `sync: false` in
+   `render.yaml`, so Render prompts for them rather than committing
+   them to the repo): `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and
+   (optional, for lead email notifications) `SMTP_USERNAME` /
+   `SMTP_PASSWORD` -- see "Lead notifications" above.
+4. Deploy. You'll get a `https://<name>.onrender.com` URL -- no domain
+   purchase needed. Add a custom domain later from the service's
+   Settings page whenever you have one; nothing else changes.
+
+### Any other Docker host (Fly.io, Railway, a plain VPS, ...)
+
+The `Dockerfile` is standard and portable -- it's not Render-specific
+(only `render.yaml` is). It reads `$PORT` from the environment (falling
+back to 8000), which is what most PaaS hosts require. Point
+`DATABASE_URL` at a Postgres instance the same way as above; everything
+else is the same env vars documented throughout this README.
+
+```bash
+docker build -t b2b-pricing-intelligence .
+docker run -p 8000:8000 --env-file .env b2b-pricing-intelligence
+```
+
+**Note on this Dockerfile:** it follows the standard, widely-used pattern
+for a Python/FastAPI service (`python:3.12-slim` base, `pip install -r
+requirements.txt`, `uvicorn` as the entrypoint) and the exact same
+`requirements.txt` has been installed and exercised throughout this
+project's development. The `docker build` itself could not be executed
+in this development sandbox -- its network egress policy blocks pulling
+base images from Docker Hub's CDN, unrelated to anything in this
+Dockerfile -- so build it once yourself before your first real deploy to
+confirm it's clean in your environment.
+
 ## The admin dashboard
 
 `/admin` lets you add, edit, and delete benchmark records, filter by

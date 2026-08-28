@@ -1,0 +1,10 @@
+.env
+*.db
+*.db-journal
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+tests/_screenshots/
+tests/_screenshots_mobile/
+build-assets/node_modules/
