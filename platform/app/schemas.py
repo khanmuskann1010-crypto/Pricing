@@ -5,6 +5,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.pricing_engine import (
     COMPANY_SIZE_BANDS,
     COMPLEXITY_LEVELS,
+    CURRENCIES,
     ENGAGEMENT_TYPES,
     SENIORITY_LEVELS,
     URGENCY_LEVELS,
@@ -20,6 +21,7 @@ class EstimateRequest(BaseModel):
     engagement_type: str = "one_off"
     urgency: str = "standard"
     current_price: float | None = Field(default=None, ge=0)
+    currency: str = "EUR"
 
     @field_validator("company_size_band")
     @classmethod
@@ -54,6 +56,13 @@ class EstimateRequest(BaseModel):
     def _valid_urgency(cls, v: str) -> str:
         if v not in URGENCY_LEVELS:
             raise ValueError(f"urgency must be one of {list(URGENCY_LEVELS)}")
+        return v
+
+    @field_validator("currency")
+    @classmethod
+    def _valid_currency(cls, v: str) -> str:
+        if v not in CURRENCIES:
+            raise ValueError(f"currency must be one of {list(CURRENCIES)}")
         return v
 
 

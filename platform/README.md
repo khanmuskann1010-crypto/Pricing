@@ -89,6 +89,29 @@ protection here -- so without this check, an admin who'd logged into
 browser could have a hidden auto-submitting form silently write/delete
 benchmark data. See `require_same_origin` in `app/routers/admin.py`.
 
+## Currency
+
+All benchmark/factor data is stored and computed in EUR internally --
+that never changes. The questionnaire's "Display currency" field (EUR,
+USD, GBP, CHF) converts the *final* range for display using a snapshot
+FX rate table (`CURRENCIES` in `app/pricing_engine.py`, sourced
+2026-08-28) and re-rounds it, rather than re-running the whole
+calculation in another currency. This is clearly labeled on the results
+page ("Converted from EUR at a snapshot exchange rate -- for a ballpark
+figure, not for invoicing") -- these rates are not a live feed and will
+drift out of date; re-check them if it's been more than a few weeks.
+
+The currency picker is hidden for percentage-of-salary services (e.g.
+Contingency Recruitment Search's "18% of first-year salary") since a
+percentage isn't a currency amount -- converting it would be
+meaningless, so those always compute and display in the unit they're
+actually priced in.
+
+If a user enters "your current price" in USD, it's converted back to
+EUR before the positioning comparison ("below/within/above market") --
+so positioning is correct regardless of which currency was picked, not
+just the displayed range.
+
 ## Data quality -- read this before showing anyone a real estimate
 
 **12 of the 13 seeded services are grounded in real, cited industry

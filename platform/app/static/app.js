@@ -52,6 +52,27 @@ document.addEventListener("DOMContentLoaded", () => {
     syncSeniorityVisibility();
   }
 
+  // A percentage-of-salary service (e.g. "18% of first-year salary") has
+  // no currency to convert -- hide the currency picker and adjust the
+  // current-price hint so it doesn't imply money for those services.
+  const currencyField = document.getElementById("currency-field");
+  const currentPriceHint = document.getElementById("current-price-hint");
+  function syncCurrencyVisibility() {
+    if (!serviceSelect || !currencyField) return;
+    const opt = serviceSelect.selectedOptions[0];
+    const isPercentage = opt && opt.dataset.billingUnit === "percentage_of_salary";
+    currencyField.style.display = isPercentage ? "none" : "";
+    if (currentPriceHint) {
+      currentPriceHint.textContent = isPercentage
+        ? "Enter as a percentage, e.g. 20 for 20%."
+        : "Same unit as the service you selected (e.g. monthly), in the currency you picked above.";
+    }
+  }
+  if (serviceSelect) {
+    serviceSelect.addEventListener("change", syncCurrencyVisibility);
+    syncCurrencyVisibility();
+  }
+
   // Prevent a double-submit (double-click, slow network) and give visible feedback.
   const form = document.getElementById("estimate-form");
   const submitBtn = document.getElementById("submit-btn");

@@ -21,7 +21,8 @@
               class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
         <option value="" disabled selected>Select a service&hellip;</option>
         {% for svc in services %}
-        <option value="{{ svc.id }}" data-supports-seniority="{{ 'true' if svc.supports_seniority else 'false' }}">
+        <option value="{{ svc.id }}" data-supports-seniority="{{ 'true' if svc.supports_seniority else 'false' }}"
+                data-billing-unit="{{ svc.billing_unit }}">
           {{ svc.name }}
         </option>
         {% endfor %}
@@ -110,10 +111,20 @@
       <h2 class="text-xl font-semibold mb-1">Almost done</h2>
       <p class="text-sm text-stone-500 mb-6">Optional: add your current price to see how it compares.</p>
 
+      <div id="currency-field">
+        <label class="block text-sm font-medium text-stone-700 mb-1" for="currency">Display currency</label>
+        <select id="currency" name="currency"
+                class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+          {% for code, info in currencies.items() %}
+          <option value="{{ code }}" {{ "selected" if code == "EUR" }}>{{ info.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
       <label class="block text-sm font-medium text-stone-700 mb-1" for="current_price">Your current price (optional)</label>
       <input id="current_price" name="current_price" type="text" inputmode="decimal" placeholder="e.g. 3200"
              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
-      <p class="text-xs text-stone-500 mb-8">Same unit as the service you selected (e.g. monthly EUR, or % for percentage-based services).</p>
+      <p id="current-price-hint" class="text-xs text-stone-500 mb-8">Same unit as the service you selected (e.g. monthly, or % for percentage-based services).</p>
 
       <div class="flex justify-between">
         <button type="button" data-back class="text-stone-600 font-medium px-6 py-2.5 rounded-lg hover:bg-stone-100">Back</button>

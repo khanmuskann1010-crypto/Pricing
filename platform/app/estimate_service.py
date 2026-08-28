@@ -6,7 +6,7 @@ HTML form router call compute_and_log_estimate() so there is exactly one
 place estimate creation happens.
 """
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from sqlalchemy.orm import Session
 
@@ -15,8 +15,16 @@ from app.pricing_engine import (
     BenchmarkMatch,
     EstimateInputs,
     EstimateResult,
+    convert_from_eur,
+    convert_to_eur,
     generate_estimate,
+    round_and_dedupe_range,
 )
+
+# Percentages (e.g. "18% of first-year salary") aren't a currency amount --
+# converting them would be meaningless. Only these billing units represent
+# an actual money figure that a display-currency choice should affect.
+CONVERTIBLE_BILLING_UNITS = {"flat_project", "monthly_retainer", "per_unit", "hourly"}
 
 
 class EstimateServiceError(ValueError):
@@ -76,9 +84,34 @@ def get_factor_table(db: Session) -> dict[tuple[str, str], PricingFactor]:
 
 
 def compute_and_log_estimate(db: Session, service: Service, inputs: EstimateInputs) -> tuple[PricingEstimate, EstimateResult]:
+    # A percentage-based service has no currency to convert -- always
+    # compute and display it in the unit it's actually priced in (%).
+    display_currency = inputs.currency if service.billing_unit in CONVERTIBLE_BILLING_UNITS else "EUR"
+
     benchmark_match = get_benchmark_match(db, service, inputs.company_size_band, inputs.geography_tier())
     factor_table = get_factor_table(db)
-    result: EstimateResult = generate_estimate(inputs, benchmark_match, factor_table)
+
+    # The engine computes and compares everything in EUR internally
+    # (benchmarks and factors are EUR-native) -- if the user typed their
+    # current price in a different display currency, convert it to EUR
+    # *before* the engine sees it, so positioning ("below/above market")
+    # is computed correctly regardless of which currency was selected.
+    engine_inputs = inputs
+    if display_currency != "EUR" and inputs.current_price is not None:
+        engine_inputs = replace(inputs, current_price=convert_to_eur(inputs.current_price, display_currency))
+
+    result: EstimateResult = generate_estimate(engine_inputs, benchmark_match, factor_table)
+
+    if display_currency != "EUR":
+        # Convert the EUR-computed range for display, then re-round --
+        # re-rounding can reintroduce the same collision round_and_dedupe_range
+        # already guards against once, so run it again on the converted values.
+        price_low, price_typical, price_high = round_and_dedupe_range(
+            convert_from_eur(result.price_low, display_currency),
+            convert_from_eur(result.price_typical, display_currency),
+            convert_from_eur(result.price_high, display_currency),
+        )
+        result = replace(result, price_low=price_low, price_typical=price_typical, price_high=price_high, currency=display_currency)
 
     drivers_json = [
         {"dimension": d.dimension, "key": d.key, "label": d.label, "multiplier": d.multiplier, "pct_change": d.pct_change}
@@ -92,6 +125,7 @@ def compute_and_log_estimate(db: Session, service: Service, inputs: EstimateInpu
         price_low=result.price_low,
         price_typical=result.price_typical,
         price_high=result.price_high,
+        currency=result.currency,
         confidence=result.confidence,
         positioning=result.positioning,
         positioning_detail=result.positioning_detail,

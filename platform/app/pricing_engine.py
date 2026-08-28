@@ -49,6 +49,30 @@ SENIORITY_LEVELS = {"junior": "Junior", "mid": "Mid-level", "senior": "Senior", 
 ENGAGEMENT_TYPES = {"one_off": "One-off project", "recurring": "Recurring contract"}
 URGENCY_LEVELS = {"standard": "Standard timeline", "urgent": "Urgent / expedited"}
 
+# Snapshot FX rates (units of currency per 1 EUR), sourced 2026-08-28 --
+# NOT a live feed. All benchmark/factor data is EUR-native; these exist
+# only to convert the *final* computed range for display in another
+# currency (see estimate_service.py) and are precise enough for a
+# ballpark estimate, not for anyone's actual invoicing. Re-check before
+# relying on them if it's been more than a few weeks.
+FX_RATES_AS_OF = "2026-08-28"
+CURRENCIES = {
+    "EUR": {"label": "Euro (EUR)", "symbol": "€", "rate_per_eur": 1.0},
+    "USD": {"label": "US Dollar (USD)", "symbol": "$", "rate_per_eur": 1.1675},
+    "GBP": {"label": "British Pound (GBP)", "symbol": "£", "rate_per_eur": 0.8574},
+    "CHF": {"label": "Swiss Franc (CHF)", "symbol": "Fr", "rate_per_eur": 0.9367},
+}
+
+
+def convert_from_eur(amount_eur: float, currency: str) -> float:
+    rate = CURRENCIES.get(currency, CURRENCIES["EUR"])["rate_per_eur"]
+    return amount_eur * rate
+
+
+def convert_to_eur(amount: float, currency: str) -> float:
+    rate = CURRENCIES.get(currency, CURRENCIES["EUR"])["rate_per_eur"]
+    return amount / rate
+
 # Best-effort country -> geography tier lookup. Deliberately short and
 # explicit rather than exhaustive -- unmapped countries fall back to
 # "other" rather than silently guessing. Extend as real users show up.
@@ -80,6 +104,13 @@ class EstimateInputs:
     engagement_type: str = "one_off"  # key from ENGAGEMENT_TYPES
     urgency: str = "standard"  # key from URGENCY_LEVELS
     current_price: float | None = None
+    # Display currency requested by the user (key from CURRENCIES). Note:
+    # `current_price` above is always in THIS currency, not EUR -- the
+    # engine itself still computes and compares everything in EUR
+    # internally (see estimate_service.py, which converts current_price
+    # to EUR before calling generate_estimate() and converts the output
+    # range back to this currency afterward).
+    currency: str = "EUR"
 
     def geography_tier(self) -> str:
         return country_to_geography_tier(self.client_country)
@@ -176,6 +207,37 @@ def round_to_nice(value: float) -> float:
     return round(value / step) * step
 
 
+def round_and_dedupe_range(low: float, typical: float, high: float) -> tuple[float, float, float]:
+    """
+    Round a low/typical/high triple to 'nice' numbers and guarantee
+    strictly increasing output. Shared by generate_estimate() (EUR) and
+    the currency-conversion step in estimate_service.py -- re-rounding
+    after converting to a different display currency can reintroduce
+    the same rounding-collision risk this already guards against.
+    """
+    price_low = round_to_nice(low)
+    price_typical = round_to_nice(typical)
+    price_high = round_to_nice(high)
+
+    # Conversion/adjustment should never invert the range -- guard rather
+    # than show a nonsensical low > high.
+    if price_low > price_high:
+        price_low, price_high = price_high, price_low
+    price_typical = min(max(price_typical, price_low), price_high)
+
+    # Rounding each bound independently can coincidentally collapse two of
+    # them onto the identical displayed number (e.g. typical == high) even
+    # when they were genuinely distinct beforehand -- nudge apart by one
+    # rounding step rather than show a fake single-point "range".
+    step = _step_for(price_high) or 1
+    if price_typical <= price_low:
+        price_typical = price_low + step
+    if price_high <= price_typical:
+        price_high = price_typical + step
+
+    return price_low, price_typical, price_high
+
+
 def determine_confidence(match: BenchmarkMatch) -> str:
     if match.match_quality == "exact" and match.sample_size >= 3:
         return "high"
@@ -211,25 +273,11 @@ def generate_estimate(inputs: EstimateInputs, benchmark_match: BenchmarkMatch, f
     factors = build_adjustment_factors(inputs, factor_table)
     multiplier = _combined_multiplier(factors)
 
-    price_low = round_to_nice(benchmark_match.low * multiplier)
-    price_typical = round_to_nice(benchmark_match.typical * multiplier)
-    price_high = round_to_nice(benchmark_match.high * multiplier)
-
-    # Adjustments should never invert the range -- guard rather than show
-    # a nonsensical low > high.
-    if price_low > price_high:
-        price_low, price_high = price_high, price_low
-    price_typical = min(max(price_typical, price_low), price_high)
-
-    # Rounding each bound independently can coincidentally collapse two of
-    # them onto the identical displayed number (e.g. typical == high) even
-    # when they were genuinely distinct beforehand -- nudge apart by one
-    # rounding step rather than show a fake single-point "range".
-    step = _step_for(price_high) or 1
-    if price_typical <= price_low:
-        price_typical = price_low + step
-    if price_high <= price_typical:
-        price_high = price_typical + step
+    price_low, price_typical, price_high = round_and_dedupe_range(
+        benchmark_match.low * multiplier,
+        benchmark_match.typical * multiplier,
+        benchmark_match.high * multiplier,
+    )
 
     confidence = determine_confidence(benchmark_match)
     positioning, positioning_detail = determine_positioning(inputs.current_price, price_low, price_typical, price_high)

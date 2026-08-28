@@ -27,6 +27,7 @@ def create_estimate(payload: EstimateRequest, db: Session = Depends(get_db)) -> 
         engagement_type=payload.engagement_type,
         urgency=payload.urgency,
         current_price=payload.current_price,
+        currency=payload.currency,
     )
 
     row, result = compute_and_log_estimate(db, service, inputs)

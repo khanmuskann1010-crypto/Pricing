@@ -56,6 +56,72 @@ def test_api_estimate_fallback_service_has_lower_confidence(client, a_flat_servi
     assert resp.json()["confidence"] == "low"
 
 
+def test_api_estimate_converts_currency_for_money_denominated_service(client, a_flat_service):
+    """a_flat_service (talent-assessment-audit) is flat_project -- a real money amount, convertible."""
+    eur_resp = client.post(
+        "/api/estimate",
+        json={"service_id": a_flat_service.id, "company_size_band": "small", "client_country": "France", "currency": "EUR"},
+    )
+    usd_resp = client.post(
+        "/api/estimate",
+        json={"service_id": a_flat_service.id, "company_size_band": "small", "client_country": "France", "currency": "USD"},
+    )
+    assert eur_resp.status_code == 200 and usd_resp.status_code == 200
+    eur_body, usd_body = eur_resp.json(), usd_resp.json()
+
+    assert eur_body["currency"] == "EUR"
+    assert usd_body["currency"] == "USD"
+    # USD rate is > 1 per EUR, so the converted figures should be noticeably larger, not identical.
+    assert usd_body["price_typical"] != eur_body["price_typical"]
+    assert usd_body["price_typical"] > eur_body["price_typical"]
+
+
+def test_api_estimate_ignores_currency_for_percentage_service(client, a_service):
+    """a_service (contingency-recruitment-search) is percentage_of_salary -- currency is meaningless here."""
+    resp = client.post(
+        "/api/estimate",
+        json={"service_id": a_service.id, "company_size_band": "small", "client_country": "France", "currency": "USD"},
+    )
+    assert resp.status_code == 200
+    # Always EUR (i.e. effectively ignored) for a percentage-based service, regardless of what was requested.
+    assert resp.json()["currency"] == "EUR"
+
+
+def test_api_estimate_positioning_correct_regardless_of_currency(client, a_flat_service):
+    """
+    current_price is entered in the display currency -- positioning
+    (below/within/above market) must be computed correctly either way,
+    not accidentally compare a USD number straight against EUR bounds.
+    """
+    eur_resp = client.post(
+        "/api/estimate",
+        json={
+            "service_id": a_flat_service.id, "company_size_band": "small", "client_country": "France",
+            "currency": "EUR", "current_price": 1000,
+        },
+    )
+    # The EUR-equivalent of 1000 EUR, expressed in USD, should land in the same positioning band.
+    from app.pricing_engine import CURRENCIES
+
+    usd_equivalent = 1000 * CURRENCIES["USD"]["rate_per_eur"]
+    usd_resp = client.post(
+        "/api/estimate",
+        json={
+            "service_id": a_flat_service.id, "company_size_band": "small", "client_country": "France",
+            "currency": "USD", "current_price": usd_equivalent,
+        },
+    )
+    assert eur_resp.json()["positioning"] == usd_resp.json()["positioning"]
+
+
+def test_api_estimate_invalid_currency_422(client, a_flat_service):
+    resp = client.post(
+        "/api/estimate",
+        json={"service_id": a_flat_service.id, "company_size_band": "small", "client_country": "France", "currency": "DOGE"},
+    )
+    assert resp.status_code == 422
+
+
 def test_api_estimate_omits_seniority_driver_for_non_seniority_service(client, a_flat_service):
     """A service that doesn't price by seniority shouldn't show a fake 'baseline' driver for it."""
     resp = client.post(
@@ -118,6 +184,24 @@ def test_full_html_form_flow_prg_redirect(client, a_service):
     assert results_resp.status_code == 200
     assert "Estimated market range" in results_resp.text
     assert a_service.name in results_resp.text
+
+
+def test_full_html_form_flow_with_currency(client, a_flat_service):
+    resp = client.post(
+        "/estimate/submit",
+        data={
+            "service_id": a_flat_service.id,
+            "company_size_band": "small",
+            "client_country": "France",
+            "currency": "GBP",
+            "current_price": "",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    results_resp = client.get(resp.headers["location"])
+    assert results_resp.status_code == 200
+    assert "GBP" in results_resp.text
 
 
 def test_html_form_flow_with_unparseable_current_price_fails_soft(client, a_service):

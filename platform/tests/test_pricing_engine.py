@@ -3,9 +3,12 @@ from dataclasses import dataclass
 import pytest
 
 from app.pricing_engine import (
+    CURRENCIES,
     BenchmarkMatch,
     EstimateInputs,
     build_adjustment_factors,
+    convert_from_eur,
+    convert_to_eur,
     country_to_geography_tier,
     determine_confidence,
     determine_positioning,
@@ -161,3 +164,22 @@ def test_generate_estimate_nudges_apart_a_rounding_collision():
     match = BenchmarkMatch(low=33, typical=38, high=42, match_quality="exact", sample_size=3)
     result = generate_estimate(inputs, match, {})  # empty table -> multiplier 1.0, isolates rounding
     assert result.price_low < result.price_typical < result.price_high
+
+
+def test_currencies_table_has_eur_at_parity():
+    assert CURRENCIES["EUR"]["rate_per_eur"] == 1.0
+
+
+@pytest.mark.parametrize("currency", ["USD", "GBP", "CHF"])
+def test_convert_from_eur_and_back_roundtrips(currency):
+    original = 1000.0
+    converted = convert_from_eur(original, currency)
+    assert converted != original  # actually did something
+    back = convert_to_eur(converted, currency)
+    assert back == pytest.approx(original, rel=1e-9)
+
+
+def test_convert_from_eur_unknown_currency_falls_back_to_eur_rate():
+    # Defensive default: an unrecognized code should not crash or silently
+    # produce a wildly wrong number -- it's treated as 1:1 with EUR.
+    assert convert_from_eur(100, "XYZ") == 100

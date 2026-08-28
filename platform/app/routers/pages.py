@@ -16,6 +16,7 @@ from app.models import Category, PricingEstimate, Service
 from app.pricing_engine import (
     COMPANY_SIZE_BANDS,
     COMPLEXITY_LEVELS,
+    CURRENCIES,
     ENGAGEMENT_TYPES,
     SENIORITY_LEVELS,
     URGENCY_LEVELS,
@@ -47,6 +48,7 @@ def questionnaire(request: Request, db: Session = Depends(get_db)):
             "seniority_levels": SENIORITY_LEVELS,
             "engagement_types": ENGAGEMENT_TYPES,
             "urgency_levels": URGENCY_LEVELS,
+            "currencies": CURRENCIES,
         },
     )
 
@@ -61,11 +63,15 @@ def submit_estimate(
     engagement_type: str = Form("one_off"),
     urgency: str = Form("standard"),
     current_price: str = Form(""),  # optional text input; "" means not provided
+    currency: str = Form("EUR"),
     db: Session = Depends(get_db),
 ):
     service = db.get(Service, service_id)
     if service is None or not service.active:
         raise HTTPException(status_code=404, detail="Unknown or inactive service")
+
+    if currency not in CURRENCIES:
+        currency = "EUR"
 
     parsed_price: float | None = None
     if current_price.strip():
@@ -83,6 +89,7 @@ def submit_estimate(
         engagement_type=engagement_type,
         urgency=urgency,
         current_price=parsed_price,
+        currency=currency,
     )
 
     row, _result = compute_and_log_estimate(db, service, inputs)

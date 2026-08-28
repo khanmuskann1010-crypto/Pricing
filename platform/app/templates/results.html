@@ -8,13 +8,18 @@
   <p class="text-sm text-stone-500 mb-8">Calculation {{ estimate.calculation_version }} &middot; estimate #{{ estimate.id }}</p>
 
   <div class="bg-white border border-stone-200 rounded-xl p-8 mb-6">
+    {% set is_percentage = service.billing_unit == "percentage_of_salary" %}
     <div class="flex items-baseline gap-3 mb-1 flex-wrap">
-      <span class="text-4xl sm:text-5xl font-bold text-emerald-700">{{ "{:,.0f}".format(estimate.price_low) }}&ndash;{{ "{:,.0f}".format(estimate.price_high) }}</span>
-      <span class="text-lg text-stone-500">{{ estimate.currency if estimate.currency != "EUR" else "EUR" }} {{ service.unit_label }}</span>
+      <span class="text-4xl sm:text-5xl font-bold text-emerald-700">{{ "{:,.0f}".format(estimate.price_low) }}&ndash;{{ "{:,.0f}".format(estimate.price_high) }}{{ "%" if is_percentage }}</span>
+      <span class="text-lg text-stone-500">{{ service.unit_label if is_percentage else (estimate.currency ~ " " ~ service.unit_label) }}</span>
     </div>
     <p class="text-stone-700 mb-6">
-      Typical benchmark: <span class="font-semibold text-stone-900">{{ "{:,.0f}".format(estimate.price_typical) }} {{ estimate.currency }}</span>
+      Typical benchmark:
+      <span class="font-semibold text-stone-900">{{ "{:,.0f}".format(estimate.price_typical) }}{{ "%" if is_percentage else " " ~ estimate.currency }}</span>
     </p>
+    {% if estimate.currency != "EUR" and not is_percentage %}
+    <p class="text-xs text-stone-500 mb-6">Converted from EUR at a snapshot exchange rate -- for a ballpark figure, not for invoicing.</p>
+    {% endif %}
 
     <!-- Range visual: low --- typical marker --- high, with an optional current-price marker -->
     <div class="relative h-3 bg-stone-100 rounded-full mb-2">

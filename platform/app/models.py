@@ -159,6 +159,11 @@ class PricingEstimate(Base):
     price_low: Mapped[float] = mapped_column(Float)
     price_typical: Mapped[float] = mapped_column(Float)
     price_high: Mapped[float] = mapped_column(Float)
+    # ISO code of the currency the prices above are actually denominated
+    # in (what the user saw), not necessarily EUR -- the engine computes
+    # in EUR internally, but a non-EUR display currency gets converted
+    # and re-rounded before being stored, so this column records which.
+    currency: Mapped[str] = mapped_column(String(8), default="EUR")
     confidence: Mapped[str] = mapped_column(String(16))  # "low" | "medium" | "high"
     positioning: Mapped[str | None] = mapped_column(String(32), nullable=True)
     positioning_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
