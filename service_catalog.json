@@ -1,49 +1,94 @@
 {
-  "_comment": "Edit this file to match your real services and pricing logic. This is the single source of truth the proposal generator reasons over — the MVP's output quality depends entirely on how well this is filled in.",
+  "_comment": "EXAMPLE CATALOG. This ships filled-in on purpose so `python main.py ...` produces a real draft the first time you run it -- but it's fictional demo pricing, not your real business. Before sending anything to an actual prospect: replace company_profile, rewrite/remove these services, and set your real base_price_eur and price_notes. Everything here is structured as a worked example of B2B recruitment + back-office consulting pricing (contingency %, retained tiers, flat monthly retainer, flat project fee) so you can see the pattern and adapt it to your own services.",
 
   "company_profile": {
-    "name": "Your Company Name",
-    "one_liner": "One sentence describing what you do and for whom.",
+    "name": "[EXAMPLE] Partners Talent & Ops -- replace with your real company name",
+    "one_liner": "[EXAMPLE] Recruitment search and back-office support for companies scaling into France.",
     "differentiators": [
-      "e.g. Faster turnaround than agencies",
-      "e.g. Dedicated account manager",
-      "e.g. Flat pricing, no hidden fees"
+      "Dedicated single point of contact, not a rotating account team",
+      "Flat, transparent pricing -- no hidden retainer fees",
+      "Direct experience helping foreign companies set up and hire in Paris"
     ]
   },
 
   "services": [
     {
-      "id": "svc_1",
-      "name": "Service name (e.g. Recruitment Retainer)",
-      "description": "What this service includes, in plain language.",
+      "id": "svc_contingency_search",
+      "name": "Contingency Recruitment Search",
+      "description": "Sourcing, screening, and shortlisting candidates for a single open role. You only pay on a successful hire.",
       "good_fit_for": [
-        "Signals that suggest a prospect needs this — e.g. company size range, industry, hiring volume, stage of growth"
+        "1-5 open roles this year",
+        "no dedicated in-house recruiter",
+        "roles below senior/executive level",
+        "no urgency for exclusivity"
       ],
-      "pricing_model": "flat | tiered | percentage | hourly",
+      "pricing_model": "percentage",
       "base_price_eur": 0,
-      "price_notes": "How price scales — e.g. +X per additional role, or X% of first-year salary"
+      "price_notes": "18% of the placed candidate's first-year gross salary, invoiced on start date. Discounted to 15% for a client's 3rd+ hire within 12 months."
     },
     {
-      "id": "svc_2",
-      "name": "Second service",
-      "description": "",
-      "good_fit_for": [],
+      "id": "svc_retained_search",
+      "name": "Retained Executive Search",
+      "description": "Dedicated, exclusive search for a senior or leadership hire, with weekly progress reporting and a replacement guarantee.",
+      "good_fit_for": [
+        "senior, leadership, or hard-to-fill specialist roles",
+        "wants exclusivity and a dedicated search",
+        "role has been open 2+ months through other channels"
+      ],
+      "pricing_model": "tiered",
+      "base_price_eur": 6000,
+      "price_notes": "EUR 6,000 non-refundable retainer at kickoff, EUR 4,000 at shortlist, balance due on start date up to 25% of first-year gross salary total. 90-day replacement guarantee included."
+    },
+    {
+      "id": "svc_back_office",
+      "name": "Back-Office as a Service",
+      "description": "Ongoing back-office support -- invoicing, vendor coordination, HR admin, light operations management -- as a monthly retainer instead of a full-time hire.",
+      "good_fit_for": [
+        "10-50 employees",
+        "no dedicated ops/admin team yet",
+        "scaling fast and founders still doing back-office work themselves"
+      ],
       "pricing_model": "flat",
-      "base_price_eur": 0,
-      "price_notes": ""
+      "base_price_eur": 2500,
+      "price_notes": "EUR 2,500/month covers up to 20 hours/week of support. EUR 60/hour beyond that. Minimum 3-month commitment."
+    },
+    {
+      "id": "svc_market_entry",
+      "name": "France Market Entry Support",
+      "description": "End-to-end support for a foreign company opening a French entity: initial hiring plan, back-office setup, and introductions to legal/accounting partners.",
+      "good_fit_for": [
+        "foreign company opening a first Paris/France office",
+        "hiring 5+ people in France for the first time",
+        "no existing France-based HR/ops infrastructure"
+      ],
+      "pricing_model": "flat",
+      "base_price_eur": 8000,
+      "price_notes": "EUR 8,000 flat project fee for the 0-3 month setup phase, plus per-role recruitment fees (see Contingency/Retained Search) and an optional Back-Office retainer after launch."
     }
   ],
 
   "pricing_rules": [
     {
-      "condition": "e.g. company_size < 50 employees",
-      "adjustment": "e.g. apply startup discount tier, use svc_1 base price"
+      "condition": "prospect is a foreign company opening a first France/Paris office",
+      "adjustment": "lead with France Market Entry Support as the primary recommendation; mention Back-Office as a Service as the natural next step post-launch"
     },
     {
-      "condition": "e.g. company_size >= 200 employees",
-      "adjustment": "e.g. recommend retainer + dedicated support, apply enterprise pricing"
+      "condition": "prospect needs 1-5 individual-contributor or mid-level hires, no mention of urgency or exclusivity",
+      "adjustment": "recommend Contingency Recruitment Search"
+    },
+    {
+      "condition": "prospect needs a senior, leadership, or highly specialized role, or mentions a search that has stalled elsewhere",
+      "adjustment": "recommend Retained Executive Search over Contingency Search"
+    },
+    {
+      "condition": "prospect has roughly 10-50 employees and no dedicated ops/admin function",
+      "adjustment": "recommend Back-Office as a Service as a standalone or complementary offer"
+    },
+    {
+      "condition": "prospect is a large enterprise (200+ employees) or requests many roles at once",
+      "adjustment": "do not invent a bulk/enterprise price -- note in gaps_to_confirm that this needs a custom multi-role quote outside standard catalog pricing"
     }
   ],
 
-  "proposal_tone": "professional, concise, confident — no hard-sell language"
+  "proposal_tone": "professional, concise, confident -- no hard-sell language"
 }

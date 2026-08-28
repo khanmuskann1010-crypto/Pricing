@@ -8,12 +8,22 @@ you can review and send.
 
 1. **Research** (`research.py`) — fetches the prospect's public website
    (homepage + About page if found) as context. No LinkedIn/enrichment
-   yet — that's v2.
+   yet — that's v2. Retries transient network errors, rejects unsafe URL
+   schemes, and only follows the About link if it stays on the prospect's
+   own domain.
 2. **Generate** (`generate_proposal.py`) — sends that research plus your
-   `service_catalog.json` to Claude, which matches the prospect to the
-   right service(s) and drafts the proposal. Pricing is grounded in
-   *your* catalog, not invented by the model.
-3. **Output** (`main.py`) — writes a `.docx` draft to `proposals/`.
+   `service_catalog.json` to Claude (Opus by default — this is a
+   client-facing, revenue-relevant document, so reasoning quality on the
+   pricing match matters more than speed), which matches the prospect to
+   the right service(s) and drafts the proposal. Pricing is grounded in
+   *your* catalog, not invented by the model. Retries rate limits and
+   server errors automatically; auth/bad-request errors fail fast with a
+   clear message instead of retrying forever.
+3. **Output** (`main.py`) — writes a branded `.docx` draft to `proposals/`,
+   with a real pricing table, your company's one-liner, and a "DRAFT —
+   not for external distribution" footer so a half-finished draft is
+   never mistaken for something ready to send. Never overwrites a
+   previous draft for the same company/day — it appends `_2`, `_3`, etc.
 
 Nothing auto-sends. Every output is a draft for you to edit.
 
@@ -21,14 +31,36 @@ Nothing auto-sends. Every output is a draft for you to edit.
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY="your-key-here"
+cp .env.example .env
 ```
 
-## Before your first real run
+Then open `.env` and set your real `ANTHROPIC_API_KEY` (get one at
+https://console.anthropic.com/settings/keys). The tool checks for this key
+up front and fails with a clear message if it's missing — it won't burn
+time researching a prospect before discovering the run can't finish.
 
-Fill in `service_catalog.json` with your actual services, pricing, and
-pricing rules. This file is the whole ballgame — the tool is only as
-good as what's in here. Spend real time on it, not the code.
+## Before your first *real* run
+
+`service_catalog.json` ships filled in with a **fictional example**
+catalog (recruitment + back-office consulting pricing) so the tool works
+out of the box on the first try — you can run it immediately to see the
+whole pipeline end to end. But before sending anything to an actual
+prospect:
+
+1. Replace `company_profile` with your real company details.
+2. Rewrite or remove the example services and set your real
+   `base_price_eur` and `price_notes`.
+3. Update `pricing_rules` to match how you actually price.
+
+This file is the whole ballgame — the tool is only as good as what's in
+here. Spend real time on it, not the code.
+
+**The tool won't silently run against an unfilled template.** If
+`service_catalog.json` still has placeholder text (e.g. `"Your Company
+Name"`), or a service that's missing an id/name/pricing model, or a
+non-percentage service priced at 0, `main.py` prints exactly what's wrong
+and refuses to generate a proposal — pass `--force` if you deliberately
+want a draft anyway (useful for testing).
 
 ## Run it
 
@@ -39,12 +71,31 @@ python main.py --company "Acme Corp" --url "https://acme.com" \
 
 Output: `proposals/Acme_Corp_2026-08-28.docx`
 
+Other flags:
+- `--catalog <path>` — use a different catalog file (default: `service_catalog.json`)
+- `--output-dir <path>` — where drafts are written (default: `proposals/`)
+- `--force` — generate even if the catalog has unresolved warnings
+
 ## How to validate this is worth building further
 
 Run it against 5 real prospects (past or current) and compare the draft
 to what you or Rislain actually sent. The metric that matters at this
 stage is **time saved to first draft**, not whether the price is
 exactly right — that's what the "gaps to confirm" section is for.
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The test suite mocks the Anthropic API and network calls (no API key or
+internet access required) and covers: catalog validation, URL/scheme
+safety and same-domain link following in `research.py`, JSON-fence
+stripping and retry/error-classification in `generate_proposal.py`, safe
+filename generation, non-clobbering output paths, and a full mocked
+end-to-end CLI run that produces a real `.docx`.
 
 ## Known MVP limitations (intentional, not bugs)
 
