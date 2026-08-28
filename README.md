@@ -63,15 +63,17 @@ to generate a real one.
 
 ## Before your first *real* run
 
-`service_catalog.json` ships filled in with a **fictional example**
-catalog (recruitment + back-office consulting pricing) so the tool works
-out of the box on the first try — you can run it immediately to see the
-whole pipeline end to end. But before sending anything to an actual
-prospect:
+`service_catalog.json` ships filled in with Rislain's actual service
+catalog (recruitment + back-office consulting), so the tool works out of
+the box with no setup step. Pricing is grounded in the same sourced
+industry benchmarks used in `platform/app/seed_data.py` — see that
+file's module docstring for exactly what's cited vs. extrapolated. But
+this is still third-party benchmark research, not verified transaction
+history:
 
-1. Replace `company_profile` with your real company details.
-2. Rewrite or remove the example services and set your real
-   `base_price_eur` and `price_notes`.
+1. Sanity-check `base_price_eur` / `price_notes` against your own real
+   deal history before sending anything to an actual prospect.
+2. Add, remove, or reprice services as your actual offering changes.
 3. Update `pricing_rules` to match how you actually price.
 
 This file is the whole ballgame — the tool is only as good as what's in
