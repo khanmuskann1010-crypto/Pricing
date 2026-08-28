@@ -79,6 +79,16 @@ is unset, the entire `/admin` surface refuses to serve (503)** rather than
 falling back to an empty or guessable password. This is deliberately
 lightweight (no user accounts/roles) since it's a single-operator MVP tool.
 
+The three admin write routes (`POST /admin/benchmarks`, `.../update`,
+`.../delete`) also require the request's `Origin` (or `Referer`) header
+to match the app's own origin. This matters specifically because HTTP
+Basic Auth credentials are cached by the browser and resent automatically
+on cross-*origin* requests -- unlike cookies, `SameSite` gives no
+protection here -- so without this check, an admin who'd logged into
+`/admin` and later loaded any attacker-influenced page in the same
+browser could have a hidden auto-submitting form silently write/delete
+benchmark data. See `require_same_origin` in `app/routers/admin.py`.
+
 ## Data quality -- read this before showing anyone a real estimate
 
 **12 of the 13 seeded services are grounded in real, cited industry

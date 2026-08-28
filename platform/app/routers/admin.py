@@ -43,6 +43,30 @@ def require_admin(credentials: HTTPBasicCredentials | None = Depends(security)) 
     return credentials.username
 
 
+def require_same_origin(request: Request) -> None:
+    """
+    CSRF defense for the state-changing routes below.
+
+    HTTP Basic Auth credentials are cached by the browser and resent
+    automatically on cross-origin requests -- unlike cookies, SameSite
+    gives no protection here. Without this check, an admin who has
+    logged into /admin and later loads any attacker-influenced page in
+    the same browser could have a hidden auto-submitting form silently
+    create/edit/delete pricing benchmark data using those cached
+    credentials, with no visible sign anything happened.
+
+    Requiring the Origin (falling back to Referer) header to match this
+    app's own origin blocks that: a cross-site form POST always carries
+    a different origin, while every real submission from the /admin UI
+    itself carries this app's own -- and modern browsers send Origin on
+    essentially all POST requests, so this doesn't affect normal use.
+    """
+    expected = f"{request.url.scheme}://{request.url.netloc}"
+    source = request.headers.get("origin") or request.headers.get("referer")
+    if not source or not source.rstrip("/").startswith(expected):
+        raise HTTPException(status_code=403, detail="Cross-origin request rejected (CSRF protection).")
+
+
 @router.get("/")
 def admin_dashboard(
     request: Request,
@@ -99,6 +123,7 @@ def create_benchmark(
     source_id: int | None = Form(None),
     db: Session = Depends(get_db),
     _: str = Depends(require_admin),
+    __: None = Depends(require_same_origin),
 ):
     db.add(
         Benchmark(
@@ -121,6 +146,7 @@ def update_benchmark(
     reliability: int = Form(..., ge=1, le=5),
     db: Session = Depends(get_db),
     _: str = Depends(require_admin),
+    __: None = Depends(require_same_origin),
 ):
     row = db.get(Benchmark, benchmark_id)
     if row is None:
@@ -136,6 +162,7 @@ def delete_benchmark(
     benchmark_id: int,
     db: Session = Depends(get_db),
     _: str = Depends(require_admin),
+    __: None = Depends(require_same_origin),
 ):
     row = db.get(Benchmark, benchmark_id)
     if row is not None:

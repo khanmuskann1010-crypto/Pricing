@@ -55,7 +55,10 @@ def admin_auth_header():
     from app.config import ADMIN_PASSWORD, ADMIN_USERNAME
 
     token = base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode()
-    return {"Authorization": f"Basic {token}"}
+    # Origin matches TestClient's default base_url (http://testserver) --
+    # real browser submissions from the /admin UI always carry this
+    # header; the same-origin check in require_same_origin needs it.
+    return {"Authorization": f"Basic {token}", "Origin": "http://testserver"}
 
 
 @pytest.fixture()

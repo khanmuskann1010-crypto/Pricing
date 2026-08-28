@@ -1,3 +1,6 @@
+import base64
+
+
 def test_healthz(client):
     resp = client.get("/healthz")
     assert resp.status_code == 200
@@ -224,3 +227,55 @@ def test_admin_add_edit_delete_benchmark(client, admin_auth_header, a_service, d
     # A fresh query (not .get(), which raises ObjectDeletedError for a
     # stale identity-mapped instance) confirms it's actually gone.
     assert db.query(Benchmark).filter_by(id=row_id).first() is None
+
+
+def test_admin_write_rejects_cross_origin_request(client, a_service, db):
+    """
+    CSRF regression test: valid Basic Auth credentials alone must not be
+    enough. A request carrying a foreign Origin -- exactly what a
+    cross-site auto-submitting form would send, riding the browser's
+    cached credentials -- must be rejected even though the credentials
+    themselves are correct.
+    """
+    from app.config import ADMIN_PASSWORD, ADMIN_USERNAME
+    from app.models import Benchmark
+
+    token = base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode()
+    before_count = db.query(Benchmark).filter_by(service_id=a_service.id, geography_tier="other", company_size_band="micro").count()
+
+    resp = client.post(
+        "/admin/benchmarks",
+        headers={"Authorization": f"Basic {token}", "Origin": "https://evil.example.com"},
+        data={
+            "service_id": a_service.id,
+            "geography_tier": "other",
+            "company_size_band": "micro",
+            "price": 1,
+            "reliability": 1,
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 403
+
+    after_count = db.query(Benchmark).filter_by(service_id=a_service.id, geography_tier="other", company_size_band="micro").count()
+    assert after_count == before_count  # nothing was actually written
+
+
+def test_admin_write_rejects_missing_origin_and_referer(client, a_service):
+    """A request with valid credentials but no Origin/Referer at all is also rejected."""
+    from app.config import ADMIN_PASSWORD, ADMIN_USERNAME
+
+    token = base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode()
+    resp = client.post(
+        "/admin/benchmarks",
+        headers={"Authorization": f"Basic {token}"},  # no Origin, no Referer
+        data={
+            "service_id": a_service.id,
+            "geography_tier": "other",
+            "company_size_band": "micro",
+            "price": 1,
+            "reliability": 1,
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 403
