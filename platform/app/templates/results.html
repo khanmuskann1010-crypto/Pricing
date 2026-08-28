@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Your B2B price benchmark — {{ service.name }}{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-6 py-12">
+  <p class="text-sm font-medium text-stone-500 mb-2">{{ service.name }}</p>
+  <h1 class="text-3xl font-bold text-stone-900 mb-1">Estimated market range</h1>
+  <p class="text-sm text-stone-500 mb-8">Calculation v{{ estimate.calculation_version }} &middot; estimate #{{ estimate.id }}</p>
+
+  <div class="bg-white border border-stone-200 rounded-xl p-8 mb-6">
+    <div class="flex items-baseline gap-3 mb-1 flex-wrap">
+      <span class="text-4xl sm:text-5xl font-bold text-emerald-700">{{ "{:,.0f}".format(estimate.price_low) }}&ndash;{{ "{:,.0f}".format(estimate.price_high) }}</span>
+      <span class="text-lg text-stone-500">{{ estimate.currency if estimate.currency != "EUR" else "EUR" }} {{ service.unit_label }}</span>
+    </div>
+    <p class="text-stone-700 mb-6">
+      Typical benchmark: <span class="font-semibold text-stone-900">{{ "{:,.0f}".format(estimate.price_typical) }} {{ estimate.currency }}</span>
+    </p>
+
+    <!-- Range visual: low --- typical marker --- high, with an optional current-price marker -->
+    <div class="relative h-3 bg-stone-100 rounded-full mb-2">
+      <div class="absolute inset-y-0 left-0 right-0 rounded-full bg-gradient-to-r from-emerald-100 via-emerald-300 to-emerald-100"></div>
+      <div class="absolute -top-1.5 h-6 w-1 bg-emerald-700 rounded" style="left: {{ typical_pct }}%;" title="Typical"></div>
+      {% if current_pct is not none %}
+      <div class="absolute -top-1.5 h-6 w-1 bg-gold-600 rounded" style="left: {{ current_pct }}%;" title="Your current price"></div>
+      {% endif %}
+    </div>
+    <div class="flex justify-between text-xs text-stone-500 mb-6">
+      <span>{{ "{:,.0f}".format(estimate.price_low) }} (low)</span>
+      <span>{{ "{:,.0f}".format(estimate.price_high) }} (high)</span>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full
+        {% if estimate.confidence == 'high' %}bg-emerald-50 text-emerald-700
+        {% elif estimate.confidence == 'medium' %}bg-gold-50 text-gold-700
+        {% else %}bg-stone-100 text-stone-600{% endif %}">
+        Confidence: {{ estimate.confidence|capitalize }}
+      </span>
+      {% if estimate.positioning %}
+      <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100 text-stone-700">
+        Your price: {{ estimate.positioning|replace('_', ' ')|capitalize }}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if estimate.confidence == 'low' %}
+  <div class="bg-gold-50 border border-gold-100 text-gold-800 text-sm rounded-lg px-4 py-3 mb-6">
+    Limited benchmark data for this exact combination of service, geography, and company size &mdash;
+    this range leans on the service's general fallback pricing rather than closely-matched data points.
+    Treat it as a starting point, not a precise figure.
+  </div>
+  {% endif %}
+
+  {% if estimate.positioning_detail %}
+  <div class="bg-white border border-stone-200 rounded-xl p-6 mb-6">
+    <h2 class="font-semibold mb-2">How your current price compares</h2>
+    <p class="text-stone-700 text-sm">{{ estimate.positioning_detail }}</p>
+  </div>
+  {% endif %}
+
+  <div class="bg-white border border-stone-200 rounded-xl p-6 mb-6">
+    <h2 class="font-semibold mb-4">What's driving this estimate</h2>
+    <ul class="space-y-2">
+      {% for d in estimate.drivers_json %}
+      <li class="flex items-center justify-between text-sm border-b border-stone-100 last:border-0 pb-2 last:pb-0">
+        <span class="text-stone-700">{{ d.label }}</span>
+        <span class="font-semibold {{ 'text-emerald-700' if d.pct_change > 0 else ('text-stone-400' if d.pct_change == 0 else 'text-gold-700') }}">
+          {{ "%+.0f"|format(d.pct_change) }}%
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="text-xs text-stone-500 mt-4">
+      Calculated as: base benchmark &times; each factor above, combined. Nothing here was invented by an AI model &mdash;
+      it's a transparent, rules-based calculation over curated benchmark data.
+    </p>
+  </div>
+
+  <div class="bg-emerald-700 text-white rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div>
+      <h2 class="font-semibold mb-1">Want a deeper benchmark?</h2>
+      <p class="text-sm text-emerald-50">Get a detailed report by email, with more comparable data points.</p>
+    </div>
+    <form id="lead-form" class="flex gap-2 w-full sm:w-auto" data-estimate-id="{{ estimate.id }}">
+      <input type="email" name="email" required placeholder="you@company.com"
+             class="flex-1 sm:w-56 rounded-lg px-3 py-2 text-stone-900 focus:ring-2 focus:ring-gold-500" />
+      <button type="submit" class="bg-gold-600 hover:bg-gold-700 font-semibold px-5 py-2 rounded-lg whitespace-nowrap">Send it</button>
+    </form>
+  </div>
+  <p id="lead-status" class="text-sm text-stone-500 mt-3"></p>
+
+  <p class="text-center mt-10">
+    <a href="/estimate" class="text-sm font-medium text-emerald-700 hover:text-emerald-600">&larr; Run another estimate</a>
+  </p>
+</section>
+
+<script>
+  document.getElementById("lead-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const status = document.getElementById("lead-status");
+    const email = form.email.value;
+    const estimateId = parseInt(form.dataset.estimateId, 10);
+    form.querySelector("button").disabled = true;
+    try {
+      const resp = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, estimate_id: estimateId, request_type: "deeper_benchmark" }),
+      });
+      if (resp.ok) {
+        status.textContent = "Thanks — we'll be in touch.";
+        status.className = "text-sm text-emerald-700 mt-3";
+        form.reset();
+      } else {
+        status.textContent = "Something went wrong — please try again.";
+        status.className = "text-sm text-red-600 mt-3";
+      }
+    } catch {
+      status.textContent = "Network error — please try again.";
+      status.className = "text-sm text-red-600 mt-3";
+    } finally {
+      form.querySelector("button").disabled = false;
+    }
+  });
+</script>
+{% endblock %}

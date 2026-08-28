@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}B2B Pricing Intelligence{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            emerald: { DEFAULT: '#0F5132', 50: '#EAF3EE', 100: '#CFE4D8', 600: '#0F5132', 700: '#0B3D26' },
+            gold: { DEFAULT: '#C9A227', 50: '#FBF6E7', 100: '#F3E4B0', 600: '#C9A227', 700: '#A6841E' },
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    .step { display: none; }
+    .step.active { display: block; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen flex flex-col">
+  <header class="border-b border-stone-200 bg-white">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-semibold text-lg text-emerald-700">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-gold-600"></span>
+        B2B Pricing Intelligence
+      </a>
+      <a href="/estimate" class="text-sm font-medium text-emerald-700 hover:text-emerald-600">Get a benchmark &rarr;</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-stone-200 bg-white mt-16">
+    <div class="max-w-5xl mx-auto px-6 py-6 text-xs text-stone-500 flex items-center justify-between">
+      <span>&copy; {{ 2026 }} B2B Pricing Intelligence &mdash; estimates are ranges, not guarantees.</span>
+      <a href="/admin/" class="hover:text-stone-700">Admin</a>
+    </div>
+  </footer>
+</body>
+</html>

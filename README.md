@@ -4,6 +4,12 @@ The smallest end-to-end version of the pricing/proposal tool: give it a
 prospect company + a note on what they need, and it drafts a proposal
 you can review and send.
 
+> **Two separate tools live in this repo.** This one (repo root) is a
+> single-user CLI for drafting a proposal for *one* prospect you already
+> have. `platform/` is a different, multi-user web app: a public benchmark
+> tool anyone can use to check *any* B2B service price against the market
+> ("B2B Pricing Intelligence Platform"). See `platform/README.md` for setup.
+
 ## What it does
 
 1. **Research** (`research.py`) — fetches the prospect's public website

@@ -1,0 +1,140 @@
+# B2B Pricing Intelligence Platform
+
+A web app that estimates what a B2B service should cost in the market:
+answer a short questionnaire, get a credible, explainable price range in
+about a minute. This is the MVP scoped in the PRD (landing page ->
+questionnaire -> results, plus a lightweight admin for the benchmark
+dataset), built for one vertical: **Recruitment & B2B Consulting**.
+
+## Why this exists / how it's different from `../` (the proposal tool)
+
+The rest of this repo (`research.py`, `generate_proposal.py`, `main.py`)
+is a single-user CLI that drafts a *specific* proposal for *one* prospect
+you already have. This is a different, multi-user product: a public-facing
+benchmark tool anyone can use to check *any* price against the market. It
+lives in its own `platform/` subdirectory with its own dependencies,
+database, and test suite so the two don't get tangled together.
+
+## Architecture (Section 18: keep pricing logic separate, testable, DB-backed)
+
+```
+platform/
+├── app/
+│   ├── pricing_engine.py   # pure calculation logic -- no FastAPI/DB/Jinja imports.
+│   │                       # Rules-based, not an LLM call: base benchmark x adjustment
+│   │                       # factors (company size, geography, complexity, seniority,
+│   │                       # engagement type, urgency) = low/typical/high range.
+│   ├── estimate_service.py # bridges the DB to the pure engine; the ONE place
+│   │                       # an estimate gets computed and logged (both the JSON
+│   │                       # API and the HTML form route call this).
+│   ├── models.py           # SQLAlchemy: categories, services, benchmarks,
+│   │                       # benchmark_sources, pricing_factors, pricing_estimates
+│   │                       # (audit log of every estimate + its inputs + calc
+│   │                       # version), leads.
+│   ├── seed_data.py        # the one seeded vertical -- see "Data quality" below.
+│   ├── routers/
+│   │   ├── pages.py        # landing / questionnaire / results (server-rendered HTML)
+│   │   ├── estimate.py     # POST /api/estimate (JSON API layer)
+│   │   ├── leads.py        # POST /api/leads
+│   │   └── admin.py        # /admin -- HTTP Basic-gated benchmark CRUD
+│   └── templates/          # Jinja2 + Tailwind (CDN), emerald/gold brand
+└── tests/                  # 46 tests, pricing engine unit tests + full API/HTML flow
+```
+
+Every estimate the app produces is logged to `pricing_estimates` with the
+full input snapshot, the resulting range, and a `calculation_version`
+string -- so a past estimate stays explainable even after the underlying
+factors or benchmarks are later re-tuned (Section 18).
+
+## Setup
+
+```bash
+cd platform
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Open `.env` and set `ADMIN_PASSWORD` if you want to use `/admin` (see
+below). No API keys needed -- there's no LLM call anywhere in this MVP,
+by design (Section 6: "Do not rely on an LLM alone to invent prices").
+
+## Run it
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Visit http://127.0.0.1:8000 . The database (SQLite, `pricing_platform.db`)
+and the one seeded vertical are created automatically on first startup --
+nothing to run manually. Re-seeding is idempotent: it's a no-op once the
+vertical already exists, so restarting the server never wipes data you've
+added through `/admin`. To force a clean reseed: `python -m app.seed_data --reset`.
+
+## The admin dashboard
+
+`/admin` lets you add, edit, and delete benchmark records, filter by
+service/geography, and see estimate usage. It's gated by HTTP Basic auth
+(`ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`) -- **if `ADMIN_PASSWORD`
+is unset, the entire `/admin` surface refuses to serve (503)** rather than
+falling back to an empty or guessable password. This is deliberately
+lightweight (no user accounts/roles) since it's a single-operator MVP tool.
+
+## Data quality -- read this before showing anyone a real estimate
+
+**The seeded benchmark data in `app/seed_data.py` is illustrative, not
+verified market data.** It's built from general knowledge of French/European
+recruitment and consulting pricing structures to make the whole pipeline
+demoable on day one, but every `BenchmarkSource` in the seed is explicitly
+typed `"curated_estimate"` rather than `"public_rate_card"` or
+`"market_report"` -- that's an honest flag, not a formality. Section 9/10
+of the PRD are explicit that data quality is this product's core
+advantage and that unsupported numbers must never be presented as fact.
+Before using this for real users: replace the seeded `Benchmark` rows with
+sourced data (via `/admin` or a bulk import script -- not built yet, see
+Known MVP Limitations) and fill in each `BenchmarkSource.url` and `notes`.
+
+### How confidence is derived
+
+- **High**: 3+ benchmark records for the exact (service, geography tier,
+  company-size band) combination.
+- **Medium**: 1-2 exact records. A single record is widened by a fixed
+  ±12% band rather than shown as a single point pretending to be a range
+  (see `SINGLE_POINT_BAND` in `estimate_service.py`) -- one data point
+  isn't a range, and showing it as one would be false precision.
+- **Low**: no exact match -- falls back to the service's own
+  `base_price_low/typical/high`, a generic starting range for that
+  service regardless of geography/size.
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+46 tests: pure pricing-engine unit tests (adjustment math, rounding,
+confidence tiers, positioning bands, geography mapping) with no DB/app
+needed, plus full API and HTML-flow tests against a disposable temp
+SQLite database (the real `pricing_platform.db` is never touched by the
+test suite).
+
+## Known MVP limitations (intentional, not bugs -- see PRD Section 21)
+
+- **One vertical, ~13 services.** Per Section 22: "the strongest MVP is
+  not the one with the most categories." Adding a category is a
+  `seed_data.py` change, not an architecture change.
+- **No user accounts.** Estimates aren't tied to a person; `/admin` is a
+  single shared password, not per-user roles.
+- **No bulk benchmark import.** Records are added one at a time via
+  `/admin`. A CSV import is a natural next step once the manual flow is
+  validated (Section 13 lists it as a target, not a day-one requirement).
+- **No AI Pricing Advisor (V3).** The current price-vs-market comparison
+  is rules-based text, not an LLM narrating the result. That's the
+  explicit V3 scope in the PRD -- and per Section 18, when it's built it
+  should only ever *narrate* what this engine already computed, never
+  invent the underlying number.
+- **Tailwind via CDN (`cdn.tailwindcss.com`).** Tailwind's own docs flag
+  this as unsuited for production; fine for an MVP, worth swapping for a
+  built CSS bundle before real traffic.
+- **No rate limiting or CAPTCHA** on the public questionnaire or lead
+  form -- acceptable for a validation-stage MVP, not for a public launch.
