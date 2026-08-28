@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}B2B Pricing Intelligence{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  {#
+    Self-hosted, not the Tailwind Play CDN. The CDN script (cdn.tailwindcss.com)
+    was tested against a real browser and failed to load under a restricted/
+    proxied network (ERR_TUNNEL_CONNECTION_FAILED), which left every single
+    page completely unstyled -- exactly the kind of environment this app may
+    actually run in. tailwind.css is a static file, prebuilt once from
+    build-assets/ (see build-assets/README.md) and committed to the repo, so
+    styling has zero runtime dependency on any third-party host.
+  #}
+  <link rel="stylesheet" href="/static/tailwind.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    .step { display: none; }
+    .step.active { display: block; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen flex flex-col">
+  <header class="border-b border-stone-200 bg-white">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 font-semibold text-lg text-emerald-700">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-gold-600"></span>
+        B2B Pricing Intelligence
+      </a>
+      <a href="/estimate" class="text-sm font-medium text-emerald-700 hover:text-emerald-600">Get a benchmark &rarr;</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-stone-200 bg-white mt-16">
+    <div class="max-w-5xl mx-auto px-6 py-6 text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <span>&copy; {{ 2026 }} B2B Pricing Intelligence &mdash; estimates are ranges, not guarantees.</span>
+      <div class="flex items-center gap-4">
+        <a href="/privacy" class="hover:text-stone-700">Privacy</a>
+        <a href="/terms" class="hover:text-stone-700">Terms</a>
+        <a href="/admin/" class="hover:text-stone-700">Admin</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}B2B Pricing Intelligence — Know what your service is really worth{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-6 pt-20 pb-16 text-center">
+  <p class="inline-block text-xs font-semibold tracking-wide uppercase text-gold-700 bg-gold-50 border border-gold-100 rounded-full px-3 py-1 mb-6">
+    B2B Pricing Intelligence
+  </p>
+  <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-stone-900 mb-5">
+    Know what your B2B service<br class="hidden sm:block" /> is really worth.
+  </h1>
+  <p class="text-lg text-stone-600 max-w-xl mx-auto mb-10">
+    Answer a few questions and get a credible, explainable market price
+    range for your service &mdash; in about 60 seconds. No account needed.
+  </p>
+  <a href="/estimate"
+     class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-8 py-4 rounded-lg text-lg shadow-sm transition-colors">
+    Get your B2B price benchmark
+    <span aria-hidden="true">&rarr;</span>
+  </a>
+  <p class="text-sm text-stone-500 mt-4">Free &middot; {{ service_count }} services benchmarked &middot; Recruitment &amp; B2B consulting</p>
+</section>
+
+<section class="max-w-4xl mx-auto px-6 pb-24 grid sm:grid-cols-3 gap-6">
+  <div class="bg-white border border-stone-200 rounded-xl p-6">
+    <div class="text-emerald-600 font-bold text-2xl mb-2">1</div>
+    <h3 class="font-semibold mb-1">Answer a short questionnaire</h3>
+    <p class="text-sm text-stone-600">Service, company context, and engagement details &mdash; a few steps, not a huge form.</p>
+  </div>
+  <div class="bg-white border border-stone-200 rounded-xl p-6">
+    <div class="text-emerald-600 font-bold text-2xl mb-2">2</div>
+    <h3 class="font-semibold mb-1">Get a transparent range</h3>
+    <p class="text-sm text-stone-600">Low / typical / high, built from benchmark data and clear adjustment factors &mdash; never an invented number.</p>
+  </div>
+  <div class="bg-white border border-stone-200 rounded-xl p-6">
+    <div class="text-emerald-600 font-bold text-2xl mb-2">3</div>
+    <h3 class="font-semibold mb-1">See what's driving it</h3>
+    <p class="text-sm text-stone-600">Company size, geography, complexity, seniority &mdash; understand the "why", not just the number.</p>
+  </div>
+</section>
+{% endblock %}

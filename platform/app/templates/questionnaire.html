@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Get your B2B price benchmark{% endblock %}
+
+{% block content %}
+<section class="max-w-2xl mx-auto px-6 py-12">
+  <div class="flex items-center gap-2 mb-8" aria-hidden="true">
+    <span class="step-dot h-1.5 flex-1 rounded-full bg-emerald-600"></span>
+    <span class="step-dot h-1.5 flex-1 rounded-full bg-stone-200"></span>
+    <span class="step-dot h-1.5 flex-1 rounded-full bg-stone-200"></span>
+    <span class="step-dot h-1.5 flex-1 rounded-full bg-stone-200"></span>
+  </div>
+
+  <form id="estimate-form" method="post" action="/estimate/submit" class="bg-white border border-stone-200 rounded-xl p-8">
+
+    <div class="step active">
+      <h2 class="text-xl font-semibold mb-1">What service are you pricing?</h2>
+      <p class="text-sm text-stone-500 mb-6">Recruitment &amp; B2B consulting services.</p>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="service_id">Service</label>
+      <select id="service_id" name="service_id" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+        <option value="" disabled selected>Select a service&hellip;</option>
+        {% for svc in services %}
+        <option value="{{ svc.id }}" data-supports-seniority="{{ 'true' if svc.supports_seniority else 'false' }}"
+                data-billing-unit="{{ svc.billing_unit }}">
+          {{ svc.name }}
+        </option>
+        {% endfor %}
+      </select>
+      <p class="text-xs text-stone-500 mb-6">Pricing shown as {{ 'EUR' }}, per the service's own billing unit (e.g. % of salary, /month, flat fee).</p>
+
+      <div class="flex justify-end">
+        <button type="button" data-next class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg">Next</button>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2 class="text-xl font-semibold mb-1">Tell us about the company</h2>
+      <p class="text-sm text-stone-500 mb-6">This is the company receiving the service.</p>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="company_size_band">Company size</label>
+      <select id="company_size_band" name="company_size_band" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+        {% for key, label in company_size_bands.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="client_country">Client country</label>
+      <input id="client_country" name="client_country" required list="country-list" placeholder="e.g. France"
+             class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
+      <datalist id="country-list">
+        <option value="France"><option value="Germany"><option value="United Kingdom">
+        <option value="Netherlands"><option value="Spain"><option value="Italy">
+        <option value="United States"><option value="Canada">
+        <option value="Poland"><option value="Romania">
+      </datalist>
+      <p class="text-xs text-stone-500 mb-6">Used to place the estimate in a market tier. Unrecognized countries still work, just with a wider default tier.</p>
+
+      <div class="flex justify-between">
+        <button type="button" data-back class="text-stone-600 font-medium px-6 py-2.5 rounded-lg hover:bg-stone-100">Back</button>
+        <button type="button" data-next class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg">Next</button>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2 class="text-xl font-semibold mb-1">Engagement details</h2>
+      <p class="text-sm text-stone-500 mb-6">These shape how the base benchmark is adjusted.</p>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="complexity">Complexity</label>
+      <select id="complexity" name="complexity" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+        {% for key, label in complexity_levels.items() %}
+        <option value="{{ key }}" {{ "selected" if key == "medium" }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <div id="seniority-field">
+        <label class="block text-sm font-medium text-stone-700 mb-1" for="seniority">Required expertise level</label>
+        <select id="seniority" name="seniority"
+                class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+          {% for key, label in seniority_levels.items() %}
+          <option value="{{ key }}" {{ "selected" if key == "mid" }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="engagement_type">Engagement type</label>
+      <select id="engagement_type" name="engagement_type" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+        {% for key, label in engagement_types.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="urgency">Urgency</label>
+      <select id="urgency" name="urgency" required
+              class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+        {% for key, label in urgency_levels.items() %}
+        <option value="{{ key }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <div class="flex justify-between mt-5">
+        <button type="button" data-back class="text-stone-600 font-medium px-6 py-2.5 rounded-lg hover:bg-stone-100">Back</button>
+        <button type="button" data-next class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg">Next</button>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2 class="text-xl font-semibold mb-1">Almost done</h2>
+      <p class="text-sm text-stone-500 mb-6">Optional: add your current price to see how it compares.</p>
+
+      <div id="currency-field">
+        <label class="block text-sm font-medium text-stone-700 mb-1" for="currency">Display currency</label>
+        <select id="currency" name="currency"
+                class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-5 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+          {% for code, info in currencies.items() %}
+          <option value="{{ code }}" {{ "selected" if code == "EUR" }}>{{ info.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label class="block text-sm font-medium text-stone-700 mb-1" for="current_price">Your current price (optional)</label>
+      <input id="current_price" name="current_price" type="text" inputmode="decimal" placeholder="e.g. 3200"
+             class="w-full border border-stone-300 rounded-lg px-3 py-2.5 mb-1 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600" />
+      <p id="current-price-hint" class="text-xs text-stone-500 mb-8">Same unit as the service you selected (e.g. monthly, or % for percentage-based services).</p>
+
+      <div class="flex justify-between">
+        <button type="button" data-back class="text-stone-600 font-medium px-6 py-2.5 rounded-lg hover:bg-stone-100">Back</button>
+        <button type="submit" id="submit-btn" class="bg-gold-600 hover:bg-gold-700 text-white font-semibold px-8 py-2.5 rounded-lg">Get my estimate</button>
+      </div>
+    </div>
+
+  </form>
+</section>
+
+<script src="/static/app.js" defer></script>
+{% endblock %}

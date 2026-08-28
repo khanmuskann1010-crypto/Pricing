@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest>=8.0.0
+httpx>=0.27.0
+# Only needed for tests/manual_browser_check.py (not the pytest suite) --
+# run `playwright install chromium` after installing if you don't already
+# have a Playwright browser provisioned.
+playwright>=1.40.0

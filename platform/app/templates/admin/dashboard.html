@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Admin — Benchmark Management{% endblock %}
+
+{% block content %}
+<section class="max-w-6xl mx-auto px-6 py-10">
+  <h1 class="text-2xl font-bold mb-1">Benchmark management</h1>
+  <p class="text-sm text-stone-500 mb-8">Add, edit, and review the pricing intelligence dataset.</p>
+
+  {#
+    min-w-0 on every grid item: `truncate` (overflow:hidden + white-space:
+    nowrap) does NOT stop an unwrapped-text child from setting its grid
+    item's intrinsic min-content width, since grid items default to
+    min-width:auto -- found via a real 375px-viewport check, where the
+    long service name here silently forced the grid's single mobile
+    column (and the whole page) to grow past the viewport.
+  #}
+  <div class="grid sm:grid-cols-3 gap-4 mb-8">
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
+      <p class="text-xs text-stone-500 mb-1">Benchmark records</p>
+      <p class="text-2xl font-bold">{{ total_benchmarks }}</p>
+    </div>
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
+      <p class="text-xs text-stone-500 mb-1">Estimates run</p>
+      <p class="text-2xl font-bold">{{ total_estimates }}</p>
+    </div>
+    <div class="bg-white border border-stone-200 rounded-xl p-5 min-w-0">
+      <p class="text-xs text-stone-500 mb-1">Most popular service</p>
+      <p class="text-lg font-semibold truncate">
+        {% if popular_services %}{{ popular_services[0][0] }} ({{ popular_services[0][1] }}){% else %}&mdash;{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="bg-white border border-stone-200 rounded-xl p-6 mb-8">
+    <h2 class="font-semibold mb-4">Add a benchmark record</h2>
+    <form method="post" action="/admin/benchmarks" class="grid sm:grid-cols-6 gap-3 items-end">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-medium text-stone-600 mb-1">Service</label>
+        <select name="service_id" required class="w-full border border-stone-300 rounded-lg px-2 py-2 text-sm">
+          {% for svc in services %}
+          <option value="{{ svc.id }}">{{ svc.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-600 mb-1">Geography</label>
+        <select name="geography_tier" required class="w-full border border-stone-300 rounded-lg px-2 py-2 text-sm">
+          {% for key, label in geography_tiers.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-600 mb-1">Company size</label>
+        <select name="company_size_band" required class="w-full border border-stone-300 rounded-lg px-2 py-2 text-sm">
+          {% for key, label in company_size_bands.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-600 mb-1">Price</label>
+        <input name="price" type="number" step="0.01" min="0.01" required class="w-full border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-600 mb-1">Reliability (1-5)</label>
+        <input name="reliability" type="number" min="1" max="5" value="3" required class="w-full border border-stone-300 rounded-lg px-2 py-2 text-sm" />
+      </div>
+      <div class="sm:col-span-6">
+        <label class="block text-xs font-medium text-stone-600 mb-1">Source (optional)</label>
+        <select name="source_id" class="w-full sm:w-64 border border-stone-300 rounded-lg px-2 py-2 text-sm">
+          <option value="">&mdash; none &mdash;</option>
+          {% for src in sources %}
+          <option value="{{ src.id }}">{{ src.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="sm:col-span-6">
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2 rounded-lg text-sm">Add record</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="bg-white border border-stone-200 rounded-xl p-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <h2 class="font-semibold">Benchmark records</h2>
+      {#
+        A <select> with long option text (e.g. "Contingency Recruitment
+        Search") takes its intrinsic content width unless explicitly
+        capped -- two of them side by side previously forced the whole
+        page to scroll horizontally on mobile (found via a real
+        375px-viewport check). w-full + min-w-0 lets each one shrink to
+        its flex parent's width instead of its content's.
+      #}
+      <form method="get" class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <select name="service_id" onchange="this.form.submit()" class="w-full min-w-0 sm:w-auto border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
+          <option value="">All services</option>
+          {% for svc in services %}
+          <option value="{{ svc.id }}" {{ "selected" if filter_service_id == svc.id }}>{{ svc.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="geography_tier" onchange="this.form.submit()" class="w-full min-w-0 sm:w-auto border border-stone-300 rounded-lg px-2 py-1.5 text-sm">
+          <option value="">All geographies</option>
+          {% for key, label in geography_tiers.items() %}
+          <option value="{{ key }}" {{ "selected" if filter_geography_tier == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-stone-500 border-b border-stone-200">
+            <th class="py-2 pr-3">Service</th>
+            <th class="py-2 pr-3">Geography</th>
+            <th class="py-2 pr-3">Size</th>
+            <th class="py-2 pr-3">Price</th>
+            <th class="py-2 pr-3">Reliability</th>
+            <th class="py-2 pr-3">Collected</th>
+            <th class="py-2 pr-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in benchmarks %}
+          <tr class="border-b border-stone-100 last:border-0">
+            <td class="py-2 pr-3">{{ b.service.name }}</td>
+            <td class="py-2 pr-3">{{ geography_tiers.get(b.geography_tier, b.geography_tier) }}</td>
+            <td class="py-2 pr-3">{{ company_size_bands.get(b.company_size_band, b.company_size_band) }}</td>
+            <td class="py-2 pr-3">
+              <input form="update-{{ b.id }}" name="price" type="number" step="0.01" min="0.01" required
+                     value="{{ b.price }}" class="w-28 border border-stone-300 rounded px-1.5 py-1 text-sm" />
+            </td>
+            <td class="py-2 pr-3">
+              <input form="update-{{ b.id }}" name="reliability" type="number" min="1" max="5" required
+                     value="{{ b.reliability }}" class="w-14 border border-stone-300 rounded px-1.5 py-1 text-sm" />
+            </td>
+            <td class="py-2 pr-3 text-stone-500">{{ b.date_collected.strftime("%Y-%m-%d") }}</td>
+            <td class="py-2 pr-3 whitespace-nowrap">
+              <button form="update-{{ b.id }}" type="submit" class="text-emerald-700 hover:underline text-xs font-medium mr-2">Save</button>
+              <button form="delete-{{ b.id }}" type="submit" class="text-red-600 hover:underline text-xs font-medium">Delete</button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="py-6 text-center text-stone-400">No benchmark records match this filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Each row's Save/Delete buttons reference these by id via the form="" attribute --
+       kept outside <table> since a <form> element is not valid table-row content. #}
+    {% for b in benchmarks %}
+    <form id="update-{{ b.id }}" method="post" action="/admin/benchmarks/{{ b.id }}/update" class="hidden"></form>
+    <form id="delete-{{ b.id }}" method="post" action="/admin/benchmarks/{{ b.id }}/delete" class="hidden"
+          onsubmit="return confirm('Delete this benchmark record?');"></form>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
