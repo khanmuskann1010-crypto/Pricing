@@ -89,6 +89,19 @@ protection here -- so without this check, an admin who'd logged into
 browser could have a hidden auto-submitting form silently write/delete
 benchmark data. See `require_same_origin` in `app/routers/admin.py`.
 
+## Lead notifications
+
+The results page's "Get a deeper benchmark" form (`POST /api/leads`)
+saves the lead to the database unconditionally, then makes a best-effort
+attempt to email `NOTIFY_EMAIL` about it via `app/email_utils.py`. That
+email step **fails soft on purpose**: if `SMTP_PASSWORD` isn't set, or
+the send fails for any reason (bad credentials, provider outage), the
+lead is still saved -- you just don't get notified, and it's logged
+rather than raised. See `.env.example` for Gmail App Password setup
+(recommended: no new account, just a 2-minute Google Account step) or
+point `SMTP_HOST`/`PORT`/`USERNAME`/`PASSWORD` at any other SMTP
+provider instead.
+
 ## Currency
 
 All benchmark/factor data is stored and computed in EUR internally --
