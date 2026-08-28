@@ -184,6 +184,16 @@ needed, plus full API and HTML-flow tests against a disposable temp
 SQLite database (the real `pricing_platform.db` is never touched by the
 test suite).
 
+## Legal pages (`/privacy`, `/terms`)
+
+Drafted to genuinely reflect what this app actually does (no cookies,
+no tracking, the only PII collected is an email address someone
+voluntarily submits) rather than generic boilerplate copied from
+elsewhere. That said: **this was written by Claude, not reviewed by a
+lawyer.** It's a real, honest starting point, not a substitute for
+actual legal review -- especially before this handles meaningful EU
+traffic under GDPR, get it checked.
+
 ## Known MVP limitations (intentional, not bugs -- see PRD Section 21)
 
 - **One vertical, ~13 services.** Per Section 22: "the strongest MVP is

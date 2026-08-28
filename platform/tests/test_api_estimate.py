@@ -19,6 +19,26 @@ def test_questionnaire_page_lists_seeded_services(client):
     assert "Contingency Recruitment Search" in resp.text
 
 
+def test_privacy_page_loads(client):
+    resp = client.get("/privacy")
+    assert resp.status_code == 200
+    assert "Privacy Policy" in resp.text
+    assert "khanmuskann1010@gmail.com" in resp.text
+
+
+def test_terms_page_loads(client):
+    resp = client.get("/terms")
+    assert resp.status_code == 200
+    assert "Terms of Service" in resp.text
+    assert "not a guarantee" in resp.text.lower() or "not guarantees" in resp.text.lower()
+
+
+def test_footer_links_to_legal_pages(client):
+    resp = client.get("/")
+    assert 'href="/privacy"' in resp.text
+    assert 'href="/terms"' in resp.text
+
+
 def test_api_estimate_happy_path(client, a_service):
     resp = client.post(
         "/api/estimate",

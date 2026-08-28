@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.database import SessionLocal, init_db
-from app.routers import admin, estimate, leads, pages
+from app.routers import admin, estimate, leads, legal, pages
 from app.seed_data import seed
 
 
@@ -35,6 +35,7 @@ app.include_router(pages.router)
 app.include_router(estimate.router)
 app.include_router(leads.router)
 app.include_router(admin.router)
+app.include_router(legal.router)
 
 
 @app.get("/healthz", tags=["ops"])
