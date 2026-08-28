@@ -1,0 +1,49 @@
+{
+  "_comment": "Edit this file to match your real services and pricing logic. This is the single source of truth the proposal generator reasons over — the MVP's output quality depends entirely on how well this is filled in.",
+
+  "company_profile": {
+    "name": "Your Company Name",
+    "one_liner": "One sentence describing what you do and for whom.",
+    "differentiators": [
+      "e.g. Faster turnaround than agencies",
+      "e.g. Dedicated account manager",
+      "e.g. Flat pricing, no hidden fees"
+    ]
+  },
+
+  "services": [
+    {
+      "id": "svc_1",
+      "name": "Service name (e.g. Recruitment Retainer)",
+      "description": "What this service includes, in plain language.",
+      "good_fit_for": [
+        "Signals that suggest a prospect needs this — e.g. company size range, industry, hiring volume, stage of growth"
+      ],
+      "pricing_model": "flat | tiered | percentage | hourly",
+      "base_price_eur": 0,
+      "price_notes": "How price scales — e.g. +X per additional role, or X% of first-year salary"
+    },
+    {
+      "id": "svc_2",
+      "name": "Second service",
+      "description": "",
+      "good_fit_for": [],
+      "pricing_model": "flat",
+      "base_price_eur": 0,
+      "price_notes": ""
+    }
+  ],
+
+  "pricing_rules": [
+    {
+      "condition": "e.g. company_size < 50 employees",
+      "adjustment": "e.g. apply startup discount tier, use svc_1 base price"
+    },
+    {
+      "condition": "e.g. company_size >= 200 employees",
+      "adjustment": "e.g. recommend retainer + dedicated support, apply enterprise pricing"
+    }
+  ],
+
+  "proposal_tone": "professional, concise, confident — no hard-sell language"
+}
